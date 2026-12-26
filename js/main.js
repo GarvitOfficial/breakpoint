@@ -1654,7 +1654,7 @@ function init() {
      of the page is dimensional rather than typographic */
   if ($('heroPlate')) {
     heroPlate = createDish3D($('heroPlate'), {
-      yaw: -0.62, pitch: 0.46, distance: 3.15, fov: 0.98, vy: 0.58, autoSpin: 0.22, fps: 15,
+      yaw: -0.62, pitch: 0.46, distance: 3.15, fov: 0.98, vy: 0.58, autoSpin: 0.45, fps: 30,
       /* at this size the axis labels and the scale bar are noise, not information */
       scaleBar: false, showZoneLabels: false,
       /* the object owns the frame: it floats on the dark ground instead of sitting in a
