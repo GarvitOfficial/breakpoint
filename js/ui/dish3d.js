@@ -176,6 +176,52 @@ function stageOn(el) {
       scene.cam.distance = Math.max(2, Math.min(12, want));
       lastKey = '';
     },
+
+    /* Fit the object's actual bounding box, not a radius guess. The eight corners of the box
+       are projected, what they cover is measured, and the camera is moved until that box sits
+       inside the canvas with `pad` of the frame left as margin on every side. This is what the
+       hero card needs: a radius fit left the pale 256x end running off the right edge of the
+       card, cut mid-terrace, because the object is wider than it is tall and the fit was
+       solved on one number. */
+    fitBox(bb, pad = 0.05) {
+      /* re-read the element's size first: at init the canvas may not have been laid out yet,
+         and a fit solved on the fallback size puts the object off the edge it was meant to
+         keep it inside */
+      scene.resize();
+      const { w, h } = scene.size;
+      if (!w || !h) return;
+      const corners = [];
+      for (const x of [bb.x0, bb.x1]) {
+        for (const y of [bb.y0, bb.y1]) {
+          for (const z of [bb.z0, bb.z1]) corners.push([x, y, z]);
+        }
+      }
+      const measure = () => {
+        const ps = corners.map((c) => scene.project(c)).filter(Boolean);
+        if (ps.length < 8) return null;
+        const xs = ps.map((p) => p.x);
+        const ys = ps.map((p) => p.y);
+        return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+      };
+      for (let i = 0; i < 5; i++) {
+        const b = measure();
+        if (!b) return;
+        const k = Math.max(
+          (b.x1 - b.x0) / (w * (1 - 2 * pad)),
+          (b.y1 - b.y0) / (h * (1 - 2 * pad))
+        );
+        if (Math.abs(k - 1) > 0.003) scene.cam.distance = Math.max(1.2, Math.min(20, scene.cam.distance * k));
+        const b2 = measure();
+        if (!b2) return;
+        const cx = (b2.x0 + b2.x1) / 2;
+        const cy = (b2.y0 + b2.y1) / 2;
+        /* centre it vertically only: the box's middle goes to the canvas's middle. The
+           horizontal axis is left to the camera's own framing, because panning the target
+           along the ground plane walked the object out of the card entirely. */
+        scene.cam.target[1] -= (cy - h / 2) / (Math.cos(scene.cam.pitch) * scene.pixelsPerUnit);
+      }
+      lastKey = '';
+    },
     setView: (v) => { scene.setView(v); lastKey = ''; },
     resetView: () => { scene.resetView(); lastKey = ''; },
     get frameIndex() { return Math.floor(frame); },
