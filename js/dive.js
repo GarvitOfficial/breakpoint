@@ -238,8 +238,14 @@ export function createDive(opts = {}) {
       let opacity = 0;
       /* a floor early in the handover so the screen is never empty, released to zero by
          the time the incoming level is fully in: no resting ghost either */
-      if (i === k) opacity = Math.max(0.35 * (1 - h), 1 - h * 1.4);
-      else if (i === k + 1) opacity = Math.min(1, Math.max(0, h * 1.4 - 0.25));
+      /* A handover is a cut, not a dissolve. The old ramps overlapped: the outgoing sat
+         at 0.25 while the incoming was at 0.49, so the reader was told they were on the
+         plate while looking at a half-transparent plate with the pack ghosted through it.
+         The outgoing now holds at full until the cut and is gone at it, and the incoming
+         arrives at full at the same instant: exactly one stage is ever above 0.15, and
+         there is no moment where both are at zero. */
+      if (i === k) opacity = h < 0.5 ? 1 : 0;
+      else if (i === k + 1) opacity = h >= 0.5 ? 1 : 0;
       /* a stage at zero opacity is not on screen, so nothing about it is worth writing:
          the transform, the caption opacities and the z-index were being set on every
          scroll frame for stages nobody could see */
