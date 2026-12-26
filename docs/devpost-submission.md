@@ -72,7 +72,7 @@ The mutation rate is 1 × 10⁻⁸ per cell division. That is an assumption, not
 
 The other seven cover the published Cmax of each drug, MIC composition across mechanisms, reproducibility from a seed, non-negativity of every population, the MIC distribution matching the genotype mix, and a dose sweep that finds both clearing and selecting regimens.
 
-**The gradient plate** is a second, spatial model: a 42 × 20 grid with a static staircase of 0, 1, 4, 16, 64 and 256 × MIC along its length, using the same genotypes, multipliers, fitness costs, mutation and conjugation rates, with local growth, killing, spread into neighbouring sites and dormant cells. In the default run the front climbs from the wild type to 64 times the MIC by day 12. It is presented as its own model with its own limits, not as a validated in-host result.
+**The gradient plate** is a second, spatial model: a 42 × 20 grid with a static staircase of 0, 1, 4, 16, 64 and 256 × MIC along its length, using the same genotypes, multipliers, fitness costs, mutation and conjugation rates, with local growth, killing, spread into neighbouring sites and dormant cells. In the default run the front climbs from the wild type to 16 times the MIC by day 12. It is presented as its own model with its own limits, not as a validated in-host result.
 
 **Responsible research practices.** No laboratory work, no patient data, no human or animal subjects. Every parameter comes from published literature and is printed in the app with its source; values that are modelling assumptions are labelled as assumptions. All code and all tests are in the repository, so any number in the interface can be reproduced.
 
@@ -155,7 +155,7 @@ One page, in the order a person needs it: the pack and the dive first, then the 
 1. **poster.png (thumbnail):** Press a blister, and follow the drug into the dish and into one resistant cell.
 2. **dive:** The pack, the dish and the cell, on one scale bar. Centimetres, millimetres, micrometres.
 3. **lab.png:** One regimen, five linked views of the same run: survivors, drug on board, who is winning, MIC drift, mechanisms.
-4. **landscape.png:** Forty dose and interval combinations, coloured by outcome. The dark band is the selection window, measured by the model.
+4. **landscape.png:** Forty dose and interval combinations, coloured by end state. Ciprofloxacin is bistable across its dose range; amoxicillin shows a graded band of doses that neither cure nor fail.
 5. **wave.png:** The MIC distribution over time as a surface. Under the wrong exposure the ridge walks right, one doubling at a time.
 6. **mechanism.png:** One cell at the edge of the colony, with the efflux pump that keeps it alive and the MIC multiplier it carries.
 
