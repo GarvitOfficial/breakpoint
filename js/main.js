@@ -1586,6 +1586,18 @@ function init() {
          cream box, lit from one side */
       bgTop: '#11171d', bgBot: '#070a0e', fogColor: [10, 14, 19], floorGrid: false, pool: false
     });
+    /* fit the object's bounding box into the card with five percent of the frame as margin,
+       rather than a radius guess that let the pale end run off the right edge mid-terrace.
+       The box is the plate itself plus the tallest colony the renderer can draw on it. */
+    const fitHero = () => {
+      if (heroPlate && heroPlate.fitBox) {
+        heroPlate.fitBox({ x0: -1.5, x1: 1.5, y0: -0.16, y1: 0.80, z0: -0.725, z1: 0.725 }, 0.05);
+      }
+    };
+    fitHero();
+    requestAnimationFrame(fitHero);
+    setTimeout(fitHero, 300);
+    window.addEventListener('resize', fitHero);
   }
   /* clicking the plate drops a fully resistant colony at that spot. The renderer had
      the handler and the setter; nothing ever subscribed, so the copy was a promise the
