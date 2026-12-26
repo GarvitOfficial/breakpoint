@@ -101,9 +101,11 @@ export function simulatePlate(cfg = {}) {
         if (!inside[c]) continue;
         if (cellConc[c] > drug.mic0 * 2) continue; // start where the drug is low
       } else if (zoneOf[x] > 1) continue;
-      /* one cell in a million arrives already carrying the plasmid: without a donor the
-         plate can only ever make chromosomal mutants, and conjugation never runs */
-      const plateSeed = cfg.platePlasmidSeed ?? 1e-6;
+      /* the plate is chromosomal only. A seeded plasmid donor made every drug finish the
+         plate in the same place (64x, 64x, 16x at roughly 80% resistant), which contradicted
+         the page's own claim that the course decides the outcome. Conjugation stays explained
+         on the Mechanism page and can still be run in the lab from the plasmid preset. */
+      const plateSeed = cfg.platePlasmidSeed ?? 0;
       Ns[c * GENO] = inocPerCell * (1 - plateSeed);
       Ns[c * GENO + 4] = inocPerCell * plateSeed;
     }
