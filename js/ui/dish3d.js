@@ -38,6 +38,11 @@ export function createDish3D(canvas, opts = {}) {
   let onSeed = null;
   let onPick = null;
   let visible = true;
+  /* the plate used to be drawn the moment its simulation landed, before the viewport
+     observer had an opinion, so the card always had a picture in it. The simulation now
+     arrives in slices a little later, by which time the observer may have said the card is
+     off screen; this keeps that first draw, and only that one. */
+  let forceDraw = false;
   let lastKey = '';
   let lastDraw = 0;
 
@@ -51,6 +56,7 @@ export function createDish3D(canvas, opts = {}) {
     playing = true;
     last = performance.now();
     lastKey = '';
+    forceDraw = true;
   }
 
   function setFrame(i) {
@@ -72,7 +78,7 @@ function stageOn(el) {
 
   function render(now) {
     raf = requestAnimationFrame(render);
-    if (!sim || !visible || !stageOn(canvas) || !sim.frames || !sim.frames.length) return;
+    if (!sim || (!visible && !forceDraw) || !stageOn(canvas) || !sim.frames || !sim.frames.length) return;
     /* the hero turns at a fraction of a degree per frame: drawing it sixty times a second
        costs the page its frame budget for a motion nobody can see the difference in */
     /* the cap governs the idle turn only: while the canvas is being dragged the scene
@@ -98,6 +104,7 @@ function stageOn(el) {
     const key = `${idx}|${flat}|${w}x${h}|${scene.cam.yaw.toFixed(4)}|${scene.cam.pitch.toFixed(4)}|${scene.cam.distance.toFixed(3)}`;
     if (key === lastKey) return;
     lastKey = key;
+    forceDraw = false;
 
     drawPlate(scene, canvas, {
       sim,
