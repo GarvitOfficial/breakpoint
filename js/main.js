@@ -16,6 +16,8 @@ import { createWave } from './ui/wave.js';
 import { simulatePlate, plateSummary } from './model/spatial.js';
 import { createDish3D } from './ui/dish3d.js';
 import { createDish2D } from './ui/dish2d.js';
+import { createDish3DStair } from './ui/dish3dStair.js';
+import { createColony3D } from './ui/colony3d.js';
 import { createDive } from './dive.js';
 
 const CLASS_COLORS = ['#2f7e72', '#d9a441', '#c25a25', '#a8321f'];
@@ -145,6 +147,7 @@ function applyPreset(p) {
   state.preset = p.id;
   syncPresetActive();
   syncControls();
+  if (dive) dive.setRegimen(state.durationD, state.adherence);
   computeAndRender(true);
 }
 
@@ -511,8 +514,8 @@ function renderVerdict() {
     { k: 'Peak load', v: `${fmtNum(m.peakTotal)}`, s: 'CFU/mL' },
     { k: 'Resistance at day 14', v: `${(m.finalResistantFraction * 100).toFixed(1)}%`, s: 'of living cells', tone: m.finalResistantFraction > 0.1 ? 'bad' : m.finalResistantFraction > 0.01 ? 'warn' : 'good' },
     { k: 'First mutant detected', v: m.resistanceFirstSeenH === null ? 'never' : `day ${(m.resistanceFirstSeenH / 24).toFixed(1)}`, s: '≥0.01% of cells' },
-    { k: 'AUC₂₄/MIC', v: Math.round(m.aucOverMic).toLocaleString(), s: 'target ≥ 125 · last day of course', tone: m.aucOverMic >= 125 ? 'good' : 'bad' },
-    { k: '%T>MIC', v: `${Math.round(m.fractionAboveMic * 100)}%`, s: 'target 50–70%', tone: m.fractionAboveMic >= 0.5 ? 'good' : 'bad' },
+    { k: 'free AUC₂₄/MIC', v: Math.round(m.aucOverMic).toLocaleString(), s: 'target ≥ 125 · free drug, wild-type MIC', tone: m.aucOverMic >= 125 ? 'good' : 'bad' },
+    { k: '%T>MIC', v: `${Math.round(m.fractionAboveMic * 100)}%`, s: 'target 50–70% of the course', tone: m.fractionAboveMic >= 0.5 ? 'good' : 'bad' },
     { k: 'Cmax/MIC', v: (m.cmax / m.mic0).toFixed(0), s: 'target ≥ 10', tone: m.cmax / m.mic0 >= 10 ? 'good' : 'bad' },
     { k: 'Cmax/MPC', v: (m.cmax / m.mpc).toFixed(1), s: '≥1 keeps above the window', tone: m.cmax / m.mpc >= 1 ? 'good' : 'bad' },
     { k: 'Doses taken', v: `${m.doses}`, s: `of ${Math.ceil((state.durationD * 24) / state.intervalH)} scheduled` }
@@ -1032,7 +1035,8 @@ function wire() {
   });
   $('dishSeedRim').addEventListener('click', () => {
     if (!spatial) return;
-    scheduleSpatial({ seedEvent: { col: 10, row: 10, tH: 0, amount: 2e5, mask: 7 } }, 0);
+    /* col 17 is the 4x band: the zone map is floor(col/42*6), so col 10 was zone 1 (1x) */
+    scheduleSpatial({ seedEvent: { col: 17, row: 10, tH: 0, amount: 2e5, mask: 7 } }, 0);
   });
   $('dishSeedCentre').addEventListener('click', () => {
     if (!spatial) return;
@@ -1127,7 +1131,9 @@ function init() {
   buildDrugSeg();
   syncControls();
   dish = createDish($('dish'), { count: 1400 });
-  wave = createWave($('waveCanvas'));
+  /* dark ground: the surface is the anchor of its section, and a lit surface on a dark
+     field is the one place on the page where the third dimension carries the eye */
+  wave = createWave($('waveCanvas'), { dark: true });
   dish3d = createDish3D($('dishCanvas'), { onFrame: onDishFrame });
   /* clicking the plate drops a fully resistant colony at that spot. The renderer had
      the handler and the setter; nothing ever subscribed, so the copy was a promise the
@@ -1137,8 +1143,9 @@ function init() {
     /* then let it grow: a colony that appears and never moves reads as a bug */
     setTimeout(() => { if (dish3d) dish3d.replay(); }, 260);
   });
-  diveDish = createDish2D($('diveDish'));
-  diveSim = simulatePlate({ drugKey: state.drugKey, mode: 'radial', seed: state.seed });
+  diveDish = createDish3DStair($('diveDish'));
+  if ($('colonyCanvas')) createColony3D($('colonyCanvas'));
+  diveSim = simulatePlate({ drugKey: state.drugKey, seed: state.seed });
   diveDish.setSim(diveSim);
   dive = createDive({
     dish: diveDish,

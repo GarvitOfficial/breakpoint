@@ -173,6 +173,12 @@ export function createDive(opts = {}) {
       const scale = i <= k + 1 ? Math.pow(2, Math.max(-0.9, Math.min(cap, d * 1.05))) : 1;
       el.style.transform = `scale(${scale.toFixed(4)})`;
       el.style.opacity = opacity.toFixed(3);
+      /* text must not zoom: the copy fades out as soon as its level starts to grow, so a
+         headline is never seen at 1.7x and clipped at the frame edge. */
+      const copyFade = Math.max(0, 1 - Math.max(0, d) / 0.22);
+      el.querySelectorAll('.hero-copy, .dive-caption').forEach((c) => {
+        c.style.opacity = copyFade.toFixed(3);
+      });
       el.style.zIndex = String(20 - Math.round(Math.abs(d) * 3));
     });
 
@@ -219,5 +225,24 @@ export function createDive(opts = {}) {
     });
   }
 
-  return { regimen, taken };
+  /* a preset is a state of the pack, not a separate control surface: when one is
+     applied, the blisters move to match it so the object never disagrees with the run. */
+  function setRegimen(days, adherence) {
+    const d = Math.max(1, Math.min(ROWS, Math.round(days)));
+    const due = d * COLS;
+    const want = Math.max(0, Math.min(due, Math.round(due * Math.max(0, Math.min(1, adherence)))));
+    for (let i = 0; i < TOTAL; i++) taken[i] = false;
+    if (want >= due) {
+      for (let i = 0; i < due; i++) taken[i] = true;
+    } else {
+      /* spread the missed doses through the days taken rather than emptying the tail:
+         a scattered pattern is the case the page is arguing about */
+      const step = due / want;
+      for (let n = 0; n < want; n++) taken[Math.min(due - 1, Math.round(n * step))] = true;
+    }
+    buildPack();
+    updateReadout();
+  }
+
+  return { regimen, taken, setRegimen };
 }
