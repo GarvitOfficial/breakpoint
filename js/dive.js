@@ -281,6 +281,10 @@ export function createDive(opts = {}) {
       const op = parseFloat(el.style.opacity || '0');
       if (op > bestOp) { bestOp = op; idx = i; }
     });
+    /* a handover moment where every stage is at zero left no rung lit at all: the lit rung
+       is now exhaustive over progress, falling back to the stage the progress itself names
+       whenever the opacity race is a dead heat at nothing */
+    if (bestOp <= 0.02) idx = Math.max(0, Math.min(stages.length - 1, k));
     if (idx !== lastIdx) {
       lastIdx = idx;
       const st = stages[idx];
