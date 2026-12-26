@@ -1,0 +1,99 @@
+/**
+ * Pharmacokinetics: one-compartment models with first-order absorption for oral
+ * drugs and instantaneous input for intravenous drugs. Concentrations from each
+ * dose are superposed, which is the standard way to describe multiple dosing.
+ */
+
+const LN2 = Math.log(2);
+
+export function eliminationRate(halfLifeH) {
+  return LN2 / halfLifeH;
+}
+
+/**
+ * Free (unbound) plasma concentration at time t for a dosing history.
+ * @param {object} drug  drug parameter block from params.js
+ * @param {number[]} doseTimesH  times of each administered dose, hours
+ * @param {number} doseMg
+ * @param {number} t  hours since the first dose
+ */
+export function concentrationAt(drug, doseTimesH, doseMg, t) {
+  const ke = eliminationRate(drug.halfLifeH);
+  const ka = drug.kaPerH;
+  const scale = (drug.bioavailability * doseMg) / drug.vdL; // mg/L if the whole dose were in the central compartment
+  let total = 0;
+  for (let i = 0; i < doseTimesH.length; i++) {
+    const dt = t - doseTimesH[i];
+    if (dt < 0) break;
+    if (dt > 40) continue; // >10 half-lives, no meaningful contribution
+    if (drug.route === 'iv') {
+      total += scale * Math.exp(-ke * dt);
+    } else {
+      // Bateman: absorption minus elimination, normalised so the area is 1.
+      total += (scale * ka) / (ka - ke) * (Math.exp(-ke * dt) - Math.exp(-ka * dt));
+    }
+  }
+  return total * drug.freeFraction;
+}
+
+/**
+ * Build the dose schedule for a course.
+ * @param {object} opts
+ * @param {number} opts.intervalH hours between doses
+ * @param {number} opts.durationD days of treatment
+ * @param {number} opts.adherence 0-1, probability that a scheduled dose is taken
+ * @param {() => number} [opts.random] deterministic PRNG so a shared link reproduces a run
+ */
+export function buildSchedule({ intervalH, durationD, adherence = 1, random = Math.random }) {
+  const times = [];
+  const totalH = durationD * 24;
+  for (let t = 0; t < totalH - 1e-9; t += intervalH) {
+    if (adherence >= 1 || random() < adherence) times.push(t);
+  }
+  return times;
+}
+
+/** Simple deterministic PRNG (mulberry32) so a seeded run is reproducible. */
+export function makeRandom(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Pharmacokinetic summary for a course: peak, trough on the last day, area under
+ * the free-concentration curve over 24 h at steady state, and time above a threshold.
+ */
+export function pkSummary(drug, doseTimesH, doseMg, opts = {}) {
+  const { mic, mpc } = opts;
+  const dt = 0.02;
+  const horizon = 24 * 7;
+  let cmax = 0;
+  let auc24 = 0;
+  let timeAboveMic = 0;
+  let timeAboveMpc = 0;
+  let trough = Infinity;
+  const startOfLastDay = 24 * 6;
+  for (let t = 0; t <= horizon; t += dt) {
+    const c = concentrationAt(drug, doseTimesH, doseMg, t);
+    if (c > cmax) cmax = c;
+    if (t >= startOfLastDay && t < startOfLastDay + 24) {
+      auc24 += c * dt;
+      if (c < trough) trough = c;
+    }
+    if (mic && c >= mic) timeAboveMic += dt;
+    if (mpc && c >= mpc) timeAboveMpc += dt;
+  }
+  return {
+    cmax,
+    trough: Number.isFinite(trough) ? trough : 0,
+    auc24,
+    fractionAboveMic: mic ? timeAboveMic / horizon : null,
+    fractionAboveMpc: mpc ? timeAboveMpc / horizon : null
+  };
+}
