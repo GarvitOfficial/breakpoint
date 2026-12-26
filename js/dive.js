@@ -29,9 +29,9 @@ export function createDive(opts = {}) {
   [0, 1, 2, 3, 4, 5, 6, 8].forEach((i) => { taken[i] = true; });
 
   const PAD_X = 150;
-  const PAD_Y = 158;
+  const PAD_Y = 150;
   const DX = 132;
-  const DY = 56;
+  const DY = 50;
 
   function blisterPos(i) {
     const row = Math.floor(i / COLS);
@@ -60,8 +60,8 @@ export function createDive(opts = {}) {
       </linearGradient>
     </defs>`);
     parts.push(`<g transform="rotate(-2.5 280 210)">
-      <rect x="34" y="34" width="492" height="356" rx="22" fill="url(#card)" stroke="#d3cec2" stroke-width="1.6"/>
-      <rect x="50" y="50" width="460" height="324" rx="16" fill="none" stroke="#dfdbd1" stroke-dasharray="5 5"/>
+      <rect x="34" y="34" width="492" height="380" rx="22" fill="url(#card)" stroke="#d3cec2" stroke-width="1.6"/>
+      <rect x="50" y="50" width="460" height="348" rx="16" fill="none" stroke="#dfdbd1" stroke-dasharray="5 5"/>
       <text x="62" y="76" class="pack-name">AMOXICILLIN 500 mg</text>
       <text x="62" y="92" class="pack-sub">ONE CAPSULE THREE TIMES A DAY · FIVE DAYS</text>
       <text x="498" y="76" class="pack-stamp" text-anchor="end">EXP 09/2027</text>
@@ -195,6 +195,9 @@ export function createDive(opts = {}) {
         labelEl.textContent = st.dataset.label;
         unitEl.textContent = st.dataset.unit;
         [...rail.children].forEach((b, i2) => b.classList.toggle('on', i2 === idx));
+        /* on the pack the caption band already names the object and gives its scale, so the
+           ladder stays out of the way until there is a descent to navigate */
+        rail.classList.toggle('is-idle', idx === 0);
       }
     }
 
