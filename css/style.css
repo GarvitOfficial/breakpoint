@@ -10,7 +10,7 @@
   --panel: #ffffff;
   --ink: #0f1419;
   --ink-2: #333d47;
-  --muted: #6c7480;
+  --muted: #626a76;
   --faint: #9aa1aa;
   --line: #e5e2da;
   --line-2: #d3cec2;
@@ -985,7 +985,7 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 /* contrast: the faint grey was 1.8:1 on the dark hero and 2.4:1 on paper, which is
    unreadable rather than subtle */
 :root { --faint: #5f6773; }
-.hero, .dive, .wave-section, .tour, .bench-bar, .bench-stage { --faint: #b9c0c8; --muted: #b9c0c8; }
+.hero, .dive, .wave-section, .tour { --faint: #b9c0c8; --muted: #b9c0c8; }
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
@@ -996,10 +996,11 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 @media (max-width: 560px) {
   :root { --masthead-h: 151px; }
   .pack-wrap { gap: 8px; }
-  #pack { width: min(92vw, 380px); max-width: none; }
+  #pack { width: min(86vw, 350px); max-width: 100%; }
+  .pack-wrap { max-width: 100%; }
   .pack-name { font-size: 20px; }
-  .pack-sub { font-size: 13px; }
-  .pack-stamp { font-size: 12px; }
+  .pack-sub { font-size: 11px; }
+  .pack-stamp { font-size: 10px; }
   .pack-day { font-size: 17px; }
   .blister { transform-box: fill-box; }
   body.in-lab .bench-side .rail-actions { padding-bottom: calc(9px + env(safe-area-inset-bottom)); }
@@ -1009,3 +1010,56 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 .dive-rail button { line-height: 1; }
 .dive-rail .rail-dot { flex: 0 0 auto; display: block; }
 .dive-rail button > span { line-height: 1.1; }
+
+/* the six outcome numbers have to be readable on a phone without a swipe */
+@media (max-width: 720px) {
+  /* the strip was sizing its columns against its own max-content width inside a
+     scrolling wrapper, so two columns still overflowed: pin the width and let the
+     tiles wrap their text instead */
+  .verdict, .verdict-compact, .verdict-compact .metrics { overflow: visible; width: 100%; max-width: 100%; }
+  /* the strip was a flex row with overflow-x, which is why two columns never took:
+     it has to become a grid before the column count means anything */
+  .metrics, .verdict-compact .metrics {
+    display: grid; overflow: visible; scroll-snap-type: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%;
+  }
+  .metrics dd, .metrics dt { overflow-wrap: anywhere; }
+  .metrics > div { padding: 10px 11px; min-width: 0; }
+  .metrics dd { font-size: 15px; }
+  .metrics dd.metric-gloss { font-size: 11px; }
+}
+
+/* the wave controls were 615px wide on a 390px screen, which widened the whole document
+   and made every other panel measure against the wrong width */
+@media (max-width: 720px) {
+  .wave-tools { width: 100%; max-width: 100%; flex-wrap: wrap; gap: 8px; }
+  .wave-tools > * { min-width: 0; }
+}
+
+/* on a phone the pack card and the level caption share the same band, and the card was
+   drawn over the heading and its scale bar: the caption gives way, the object does not */
+@media (max-width: 900px) {
+  .stage-pack ~ .dive-hud, .dive-hud { }
+  .dive-sticky .dive-hud { display: none; }
+}
+
+/* a description list may hold only dt/dd groups: the gloss is a dd now, not a p, so it
+   has to take back the plain-text styling that dd would otherwise give it */
+.metrics dd.metric-gloss {
+  margin: 8px 0 0; font-family: var(--sans); font-size: 11.5px; font-weight: 400;
+  letter-spacing: 0; line-height: 1.45; color: var(--muted);
+  border-top: 1px solid var(--line); padding-top: 7px;
+}
+/* links inside running text are distinguishable without relying on colour */
+p a, li a, .src-note a, .section-sub a, .verdict-text a, dd a {
+  text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px;
+}
+
+.src-title { text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+
+/* the fixed scale rail sat on top of the body paragraph in the deep stages: the copy keeps
+   its width and the rail moves out of its line box */
+.dive-stage .dive-caption { padding-right: 120px; max-width: 44ch; }
+@media (max-width: 900px) {
+  .dive-stage .dive-caption { padding-right: 0; }
+}
