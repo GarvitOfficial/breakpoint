@@ -84,7 +84,7 @@
           <a class="btn btn-quiet" href="#lab">Go to the lab</a>
         </div>
         <p class="hero-onboard">
-          This is a 14-day antibiotic course you can run yourself. Change the drug, the dose
+          This is an antibiotic course you can run yourself: the model follows the population for 14 days from the first dose. Change the drug, the dose
           or the schedule, then watch which population wins: the bacteria, or the resistant
           mutants the drug selects for.
         </p>
@@ -107,7 +107,7 @@
 
     <!-- level 1: the dish -->
     <div class="dive-stage stage-dish" data-stage="1" data-label="The plate" data-unit="9 cm">
-      <canvas id="diveDish" height="760"></canvas>
+      <canvas id="diveDish" height="760" role="img" aria-label="The plate seen from above, filling as the dive descends"></canvas>
       <div class="dive-caption">
         <p><strong>The drug from those capsules, spread across a plate.</strong></p>
         <p>Zero at the left, 256 times the wild-type MIC at the right, in six steps. A lawn grows until it meets a step it cannot survive; the colonies that do not stop are the ones that matter.</p>
@@ -117,7 +117,7 @@
 
     <!-- level 2: one colony, in three dimensions -->
     <div class="dive-stage stage-colony" data-stage="2" data-label="One colony" data-unit="1 mm">
-      <canvas id="colonyCanvas" height="760"></canvas>
+      <canvas id="colonyCanvas" height="760" role="img" aria-label="Three-dimensional plate with colonies, colour-coded by resistance"></canvas>
       <div class="dive-caption">
         <p><strong>A colony is a clone.</strong></p>
         <p>Every cell in that dome came from one cell that landed there and divided. A thousand cells deep, one genotype, all of it equally exposed to the drug. This is the unit the antibiotic has to beat.</p>
@@ -293,7 +293,7 @@
             </div>
             <div class="panel-tools"><span class="chip" id="chipOutcome">—</span></div>
           </header>
-          <div class="canvas-wrap"><canvas id="chartPop" height="260"></canvas></div>
+          <div class="canvas-wrap"><canvas id="chartPop" height="260" role="img" aria-label="Population over time on a log scale, with the free drug concentration and the MIC"></canvas></div>
           <div class="legend" id="legendPop"></div>
         </article>
 
@@ -304,7 +304,7 @@
               <p>Free plasma concentration with the wild-type MIC and the mutant prevention concentration.</p>
             </div>
           </header>
-          <div class="canvas-wrap"><canvas id="chartPk" height="220"></canvas></div>
+          <div class="canvas-wrap"><canvas id="chartPk" height="220" role="img" aria-label="Free plasma concentration over the course, against the MIC and the mutant prevention concentration"></canvas></div>
           <div class="legend" id="legendPk"></div>
         </article>
 
@@ -312,18 +312,19 @@
           <header class="panel-head">
             <div>
               <h3>Who is winning</h3>
-              <p>Share of the living population by resistance class, 0–100%.</p>
+              <p>Share of the actively growing cells by resistance class, 0–100%. Dormant cells, which are most of the population, are shown separately.</p>
             </div>
+            <div class="panel-tools"><span class="chip chip-quiet" id="compDorm">dormant —</span></div>
           </header>
-          <div class="canvas-wrap"><canvas id="chartComp" height="180"></canvas></div>
+          <div class="canvas-wrap"><canvas id="chartComp" height="180" role="img" aria-label="Share of the actively growing population in each resistance class over time"></canvas></div>
           <div class="legend" id="legendComp"></div>
           <header class="panel-head panel-head-sub">
             <div>
               <h3>Mechanisms</h3>
-              <p>Share of the population carrying each mechanism. Plasmids arrive by conjugation, not mutation.</p>
+              <p>Share of the actively growing population carrying each mechanism. A plasmid is seeded, then inherited.</p>
             </div>
           </header>
-          <div class="canvas-wrap"><canvas id="chartMech" height="150"></canvas></div>
+          <div class="canvas-wrap"><canvas id="chartMech" height="150" role="img" aria-label="Share of the actively growing population carrying each resistance mechanism over time"></canvas></div>
           <div class="legend" id="legendMech"></div>
         </article>
 
@@ -331,11 +332,11 @@
           <header class="panel-head">
             <div>
               <h3>MIC distribution</h3>
-              <p>How far the population has drifted from the wild-type MIC. Each bar is a doubling.</p>
+              <p>How far the population has drifted from the wild-type MIC. Each bar is one reachable MIC fold, the height is its share of the actively growing cells, and anything from 8× rightward counts as resistant.</p>
             </div>
             <div class="panel-tools"><span class="chip chip-quiet" id="chipDay">day 0</span></div>
           </header>
-          <div class="canvas-wrap"><canvas id="chartMic" height="220"></canvas></div>
+          <div class="canvas-wrap"><canvas id="chartMic" height="220" role="img" aria-label="Distribution of the population across MIC fold changes at the selected day"></canvas></div>
         </article>
 
         <article class="panel" data-tab="dish" hidden>
@@ -345,7 +346,7 @@
               <p>One dot per cell, coloured by resistance class. The population is resampled as the run plays.</p>
             </div>
           </header>
-          <div class="canvas-wrap dish-wrap"><canvas id="dish" height="220"></canvas></div>
+          <div class="canvas-wrap dish-wrap"><canvas id="dish" height="220" role="img" aria-label="Dish view: one dot per cell, coloured by resistance class"></canvas></div>
           <div class="legend">
             <span><i class="sq" style="background:#2f7e72"></i>wild type</span>
             <span><i class="sq" style="background:#d9a441"></i>one</span>
@@ -362,7 +363,7 @@
             </div>
           </header>
           <div class="canvas-wrap landscape-wrap">
-            <canvas id="chartLandscape" height="300"></canvas>
+            <canvas id="chartLandscape" height="300" role="img" aria-label="Treatment landscape: outcome of every dose and interval combination"></canvas>
             <div class="landscape-tip" id="landscapeTip" hidden></div>
           </div>
           <div class="landscape-side">
@@ -374,6 +375,7 @@
 
       </div>
 
+      <div id="srStatus" class="sr-only" aria-live="polite"></div>
       <div class="verdict verdict-compact" id="verdict">
         <div class="verdict-head">
           <div>
@@ -412,7 +414,7 @@
       <button class="btn btn-quiet btn-sm" id="waveMove">Show a course that moves</button>
       <button class="btn btn-quiet btn-sm" id="waveReset">Reset view</button>
     </div>
-    <canvas id="waveCanvas" height="480"></canvas>
+    <canvas id="waveCanvas" height="480" role="img" aria-label="Three-dimensional surface of MIC against time, with population share as height"></canvas>
     <div class="wave-foot">
       <div class="legend">
         <span><i class="sq" style="background:#2f7e72"></i>under 4× MIC</span>
@@ -464,7 +466,7 @@
       <p>
         A beta-lactamase gene on a conjugative plasmid can move from a harmless gut organism
         into a pathogen without a single mutation. The model seeds one plasmid-bearing cell
-        per million and lets conjugation do the rest.
+        per million, and every daughter cell inherits it.
       </p>
       <p class="card-foot">Transfer model from Alderliesten et al., BMC Microbiology 20:135 (2020).</p>
     </article>
@@ -552,7 +554,7 @@
         <li><strong>AUC₂₄/MIC</strong> — the exposure index that predicts fluoroquinolone killing (target ≈ 125).</li>
         <li><strong>%T&gt;MIC</strong> — the time above MIC that predicts beta-lactam killing (target 50–70%).</li>
         <li><strong>C<sub>max</sub>/MIC</strong> — the peak index that predicts aminoglycoside killing (target ≈ 10).</li>
-        <li><strong>Peak resistant fraction</strong> — the share of living cells with an eightfold or greater MIC increase.</li>
+        <li><strong>Peak resistant fraction</strong> — the share of actively growing cells with an eightfold or greater MIC increase.</li>
       </ul>
     </div>
   </div>
@@ -573,6 +575,7 @@
       <li>Eight genotypes, not a genome. Resistance is represented as three mechanisms with fixed MIC multipliers.</li>
       <li>No immune memory, no cross-resistance, no collateral sensitivity, and no pharmacodynamic synergy between the two drugs beyond independent killing.</li>
       <li>Host clearance, persister fraction and in-host growth rate are modelling assumptions, not measurements, and are labelled as such in the parameter table.</li>
+      <li>The persister fraction is 1% of every division, which is a high-persistence assumption: it sits about four orders of magnitude above the wild-type switching rate measured by Balaban and colleagues, and closer to the hipA7 hyper-persister strain. It is kept because short courses leaving a reservoir is the behaviour being taught, and it is the single parameter most likely to change the numbers if you disagree with it.</li>
       <li>Nothing here is clinical advice. It is a teaching and exploration model built on published parameters.</li>
     </ul>
   </div>
