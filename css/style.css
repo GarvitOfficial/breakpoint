@@ -1507,3 +1507,10 @@ h1, .stage-pack h1 { font-size: clamp(38px, 5vw, var(--t-h1)); }
 .plate-model-note { color: rgba(246, 243, 234, .78); }
 .dive-rail .rail-unit { opacity: .8; }
 .dive-rail .rail-unit, .dive-rail .rail-name { color: rgba(246, 243, 234, .82); }
+
+/* the receipt's numbers row measured #6f7170 on #0a0f14, 3.91:1, below AA at 12 px.
+   The row is set to the same near-white as the sentence above it: #f6f3ea on #0a0f14
+   computes to 17.4:1, which clears 4.5 with margin. Background and size untouched. */
+.plate-receipt .receipt-nums,
+.plate-receipt .receipt-nums span,
+.plate-receipt .receipt-nums b { color: #f6f3ea; }
