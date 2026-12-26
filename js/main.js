@@ -17,6 +17,7 @@ import { simulatePlate, plateSummary } from './model/spatial.js';
 import { createDish3D } from './ui/dish3d.js';
 import { createDish2D } from './ui/dish2d.js';
 import { createDish3DStair } from './ui/dish3dStair.js';
+import { createCell3D } from './ui/cell3d.js';
 import { createColony3D } from './ui/colony3d.js';
 import { createDive } from './dive.js';
 
@@ -40,8 +41,8 @@ const PRESETS = [
   {
     id: 'halfdose',
     label: 'Half dose',
-    note: '250 mg once daily: enough to suppress the wild type, not enough to clear it.',
-    cfg: { drugKey: 'ciprofloxacin', doseMg: 250, intervalH: 24, durationD: 7, adherence: 1, comboKey: 'none', inoculum: 1e7, seed: 4242 }
+    note: '250 mg every other day: enough to hold the wild type down, not enough to clear it.',
+    cfg: { drugKey: 'ciprofloxacin', doseMg: 250, intervalH: 48, durationD: 7, adherence: 1, comboKey: 'none', inoculum: 1e7, seed: 4242 }
   },
   {
     id: 'early',
@@ -52,8 +53,8 @@ const PRESETS = [
   {
     id: 'combo',
     label: 'Two drugs',
-    note: 'The dose that fails alone, paired with gentamicin.',
-    cfg: { drugKey: 'ciprofloxacin', doseMg: 100, intervalH: 24, durationD: 7, adherence: 1, comboKey: 'gentamicin', inoculum: 1e7, seed: 4242 }
+    note: '50 mg once daily, which fails alone, paired with gentamicin.',
+    cfg: { drugKey: 'ciprofloxacin', doseMg: 50, intervalH: 24, durationD: 7, adherence: 1, comboKey: 'gentamicin', inoculum: 1e7, seed: 4242 }
   },
   {
     id: 'plasmid',
@@ -69,6 +70,7 @@ const state = {
   intervalH: 8,
   durationD: 5,
   adherence: 1,
+  dosePattern: null,
   comboKey: 'none',
   inoculum: 1e7,
   plasmidSeed: 0,
@@ -146,6 +148,8 @@ function syncPresetActive() {
 
 function applyPreset(p) {
   Object.assign(state, p.cfg);
+  /* a preset is a clean schedule: the pressed set belongs to the pack, not to it */
+  state.dosePattern = null;
   state.preset = p.id;
   syncPresetActive();
   syncControls();
@@ -269,6 +273,7 @@ function computeAndRender(full = true) {
     intervalH: state.intervalH,
     durationD: state.durationD,
     adherence: state.adherence,
+    dosePattern: state.dosePattern,
     comboKey: state.comboKey,
     inoculum: state.inoculum,
     plasmidSeed: state.plasmidSeed,
@@ -609,9 +614,14 @@ function narrative(r) {
     };
   }
   if (m.finalResistantFraction > 0.05) {
+    /* the branch is about the load, not the fraction: a population at carrying capacity
+       did not hold, whatever share of it is resistant */
+    const held = m.finalTotal < 1e8;
     return {
-      title: 'The infection held, and resistance grew inside it.',
-      text: `${resPct}% of the population ended resistant, concentrated in ${dominant}. The course suppressed symptoms without clearing the reservoir, which is how a treatable infection becomes a recurring one.`
+      title: held ? 'The infection held, and resistance grew inside it.' : 'Resistance took the population over.',
+      text: held
+        ? `${resPct}% of the population ended resistant, concentrated in ${dominant}. The course suppressed the load without clearing the reservoir, which is how a treatable infection becomes a recurring one.`
+        : `${resPct}% of the population ended resistant, concentrated in ${dominant}, and the load finished at ${fmtNum(m.finalTotal)} CFU/mL: the course did not hold the infection, it selected a population that can live with the drug.`
     };
   }
   if (m.finalTotal < 1e5) {
@@ -1150,6 +1160,7 @@ function wire() {
   });
   $('adherence').addEventListener('input', (e) => {
     state.adherence = Number(e.target.value) / 100;
+    state.dosePattern = null;
     state.preset = null;
     syncPresetActive();
     $('adherenceOut').textContent = `${e.target.value}%`;
@@ -1369,10 +1380,12 @@ function init() {
     /* then let it grow: a colony that appears and never moves reads as a bug */
     setTimeout(() => { if (dish3d) dish3d.replay(); }, 260);
   });
+  let cell3d = null;
   diveDish = createDish3DStair($('diveDish'), {
     dark: true, bgTop: '#0a0f14', bgBot: '#0a0f14', fogColor: [10, 15, 20], floorGrid: false, pool: false
   });
   if ($('colonyCanvas')) createColony3D($('colonyCanvas'), { dark: true });
+  if ($('cellCanvas')) cell3d = createCell3D($('cellCanvas'));
   diveSim = simulatePlate({ drugKey: state.drugKey, seed: state.seed });
   diveDish.setSim(diveSim);
   dive = createDive({
@@ -1380,6 +1393,9 @@ function init() {
     onRun: (r) => {
       state.durationD = Math.max(1, Math.min(14, r.days));
       state.adherence = r.adherence;
+      /* the pressed blisters are the schedule: which doses were left in the foil is what
+         the run has to model, not a probability that happens to have the same average */
+      state.dosePattern = Array.isArray(r.taken) ? r.taken : null;
       state.preset = null;
       syncPresetActive();
       syncControls();

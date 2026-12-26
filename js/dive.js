@@ -110,7 +110,7 @@ export function createDive(opts = {}) {
     /* the course length is what was prescribed, not how long you lasted: adherence is
        the share of the fifteen prescribed doses you actually took. */
     const due = lastTaken < 0 ? 0 : (Math.floor(lastTaken / COLS) + 1) * COLS;
-    return { days: ROWS, adherence: popped / TOTAL, popped, due };
+    return { days: ROWS, adherence: popped / TOTAL, popped, due, taken: taken.slice() };
   }
 
   function updateReadout() {
