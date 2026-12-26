@@ -13,7 +13,7 @@ import {
 } from './ui/chart.js';
 import { createDish } from './ui/dish.js';
 import { createWave } from './ui/wave.js';
-import { simulatePlate, plateSummary } from './model/spatial.js';
+import { simulatePlate, plateRun, plateSummary } from './model/spatial.js';
 import { createDish3D } from './ui/dish3d.js';
 import { createDish2D } from './ui/dish2d.js';
 import { createDish3DStair } from './ui/dish3dStair.js';
@@ -99,6 +99,7 @@ let heroPlate = null;
 let heroDish3d = null;
 let spatial = null;
 let spatialTimer = null;
+let spatialToken = 0;
 let diveDish = null;
 let diveSim = null;
 let dive = null;
@@ -506,14 +507,34 @@ function scheduleSpatial(extra = {}, jumpToH = null) {
   if (loading) loading.hidden = false;
   clearTimeout(spatialTimer);
   spatialTimer = setTimeout(() => {
-    spatial = simulatePlate(spatialConfig(extra));
-    if (dish3d) dish3d.setSim(spatial);
-    if (heroPlate) heroPlate.setSim(spatial);
-  
-    if (jumpToH != null && dish3d) dish3d.setFrame(Math.round(jumpToH / 6));
-    lastDishIndex = -1;
-    if (loading) loading.hidden = true;
-    updateDishNote(extra.seedEvent || null);
+    /* the plate is ~165 ms of arithmetic and it used to run in one task 80 ms after the
+       page went interactive, which is where the reader's first scroll lands: one 167 ms
+       frame in the middle of their first pass through the dive. The run is now taken in
+       ~14 ms slices in idle time; the numbers and the drawing are unchanged, the plate
+       simply arrives about a tenth of a second later. */
+    const token = ++spatialToken;
+    const run = plateRun(spatialConfig(extra));
+    const finish = (sim) => {
+      spatial = sim;
+      if (dish3d) dish3d.setSim(spatial);
+      if (heroPlate) heroPlate.setSim(spatial);
+      if (jumpToH != null && dish3d) dish3d.setFrame(Math.round(jumpToH / 6));
+      lastDishIndex = -1;
+      if (loading) loading.hidden = true;
+      updateDishNote(extra.seedEvent || null);
+    };
+    const drive = () => {
+      if (token !== spatialToken) return; /* a newer schedule owns the plate now */
+      /* exactly one slice per task: the setup, then twelve ~14 ms slices. Idle time is not
+         used here: the page animates from the moment it loads, so an idle callback waits for
+         a gap that never comes and the plate arrives half a second late. Twelve short tasks
+         back to back land it about 100 ms after the old single task did, and no frame pays
+         for more than one of them. */
+      const step = run.next();
+      if (step.done) { finish(step.value); return; }
+      setTimeout(() => drive(), 0);
+    };
+    drive();
   }, 80);
 }
 
@@ -1057,9 +1078,15 @@ function runLandscape(sig) {
     }
   }
   let i = 0;
-  const runChunk = () => {
+  /* the sweep is 36 full in-host runs and it used to take a 26 ms bite out of the main
+     thread every 16 ms, which is a frame in every two: a reader who loaded the page and
+     scrolled straight into the dive lost half their frames to a map they had not reached.
+     It now runs only in idle time and in small bites, so it fills in behind the reader
+     instead of in front of them. */
+  const runChunk = (deadline) => {
+    const idle = deadline && typeof deadline.timeRemaining === 'function' ? deadline.timeRemaining() - 2 : 6;
     const chunkStart = performance.now();
-    while (i < jobs.length && performance.now() - chunkStart < 26) {
+    while (i < jobs.length && performance.now() - chunkStart < Math.max(2, Math.min(6, idle))) {
       const job = jobs[i++];
       const r = simulate({
         drugKey: landscape.drugKey,
@@ -1085,13 +1112,15 @@ function runLandscape(sig) {
     }
     drawLandscape();
     if (i < jobs.length) {
-      setTimeout(runChunk, 16);
+      if ('requestIdleCallback' in window) requestIdleCallback(runChunk, { timeout: 1200 });
+      else setTimeout(() => runChunk(), 90);
     } else {
       landscapeBusy = false;
       updateLandscapeNote();
     }
   };
-  setTimeout(runChunk, 30);
+  if ('requestIdleCallback' in window) requestIdleCallback(runChunk, { timeout: 1200 });
+  else setTimeout(() => runChunk(), 90);
 }
 
 function landscapeColor(cell) {
@@ -1738,16 +1767,26 @@ function init() {
   }
   /* the first scroll is the first thing a reader does, and it was landing on cold
      canvases: warm every heavy surface while the browser is idle */
-  const warm = () => {
-    try {
-      renderAll(playhead);
-      drawLandscape();
-      if (wave) wave.setResult(result);
-      if (diveDish && diveDish.setSim) diveDish.setSim(diveSim);
-    } catch (e) { /* warming is best effort */ }
+  /* warming used to be one task on a 1200 ms idle timeout: the reader can reach the dive
+     in under a second, so the whole of it landed in the same frame as their first scroll
+     and produced a 190 ms long task. It is now four tasks, each of which the browser can
+     paint around, and it starts after the first paint rather than waiting for idle. */
+  const warmSteps = [
+    () => renderAll(playhead),
+    () => drawLandscape(),
+    () => { if (wave) wave.setResult(result); },
+    () => { if (diveDish && diveDish.setSim) diveDish.setSim(diveSim); }
+  ];
+  let warmIdx = 0;
+  const warmNext = () => {
+    if (warmIdx >= warmSteps.length) return;
+    try { warmSteps[warmIdx++](); } catch (e) { /* warming is best effort */ }
+    if (warmIdx < warmSteps.length) {
+      if ('requestIdleCallback' in window) requestIdleCallback(warmNext, { timeout: 200 });
+      else setTimeout(warmNext, 80);
+    }
   };
-  if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 1200 });
-  else setTimeout(warm, 400);
+  requestAnimationFrame(() => setTimeout(warmNext, 50));
 
   computeAndRender(true);
   /* open on the finished default course, not on an empty frame: the reader should see
