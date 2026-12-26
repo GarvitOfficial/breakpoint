@@ -6,7 +6,7 @@
 ![tests](https://img.shields.io/badge/tests-12%20passing-brightgreen)
 ![licence](https://img.shields.io/badge/licence-MIT-blue)
 
-![The Lab tab after a run: preset rail, drug list, population chart and the outcome card](assets/screenshots/lab-77aa4ebb.png)
+![The Lab tab after a run: preset rail, drug list, population chart and the outcome card](assets/screenshots/lab.png)
 
 **An antibiotic resistance evolution lab.** Set a course: drug, dose, interval, duration,
 adherence, one drug or two. Then watch a bacterial population evolve against it. Every panel
@@ -70,7 +70,7 @@ The gradient plate is a second, spatial model: the same genotypes, MIC multiplie
 costs and mutation rate, solved on a 42 x 20 grid with a static staircase of antibiotic across
 it. It is presented as its own model with its own limits, not as part of the in host engine.
 
-![The Landscape tab after a run: every dose and interval solved, one red resistance cell](assets/screenshots/landscape-eaf0d1bc.png)
+![The Landscape tab after a run: every dose and interval solved, one red resistance cell](assets/screenshots/landscape.png)
 
 ## Why it matters
 
@@ -100,7 +100,7 @@ k_i(C) = k_max * C^h / (EC50_i^h + C^h), EC50_i = MIC_i * 0.5
  because concentrations between the MIC and the MPC hold the majority down while first step
  mutants keep growing.
 
-![Dose response for susceptible cells and first step mutants, with the selection window shaded between MIC and MPC](assets/screenshots/mechanism-a30b3306.png)
+![Dose response for susceptible cells and first step mutants, with the selection window shaded between MIC and MPC](assets/screenshots/mechanism.png)
 - **Pharmacokinetics drive everything.** One compartment, first order absorption for oral drugs,
  instantaneous input for gentamicin, superposed across every dose. Missed doses come from a
  seeded random stream, so a shared link reproduces the same run exactly.
@@ -117,7 +117,7 @@ The same run as a surface: MIC on one axis, time on the other, height the share 
 population sitting at that MIC. A course that clears leaves the ridge where it is; the wrong
 exposure walks it to the right, one doubling at a time.
 
-![The resistance surface: the ridge walking from 1x to 32x the wild type MIC](assets/screenshots/05-wave-9bc4eb63.png)
+![The resistance surface: the ridge walking from 1x to 32x the wild type MIC](assets/screenshots/wave.png)
 
 ## Validation
 
