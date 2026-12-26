@@ -76,6 +76,18 @@ export function createDish3DStair(canvas, opts = {}) {
       if (!sim) return;
       frame = Math.max(0, Math.min(sim.frames.length - 1, i));
     },
+
+    /* fit the object to the container: the projection scales by fov*min(w, h*2.55)/distance,
+       so solving for the distance that puts the object's radius at `margin` of the frame
+       keeps the plate centred and whole at any container size */
+    fit(radius = 1, margin = 0.86) {
+      const { w, h } = scene.size;
+      if (!w || !h) return;
+      const f = scene.cam.fov * Math.min(w, h * 2.55);
+      const want = (f * radius) / (0.5 * Math.min(w, h) * margin);
+      scene.cam.distance = Math.max(2, Math.min(12, want));
+      lastKey = '';
+    },
     resetView: () => { scene.resetView(); lastKey = ''; },
     stop() { if (raf) cancelAnimationFrame(raf); }
   };

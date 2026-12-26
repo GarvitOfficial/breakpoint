@@ -203,15 +203,43 @@ export function createCell3D(canvas, opts = {}) {
     const OUT = 'rgba(246,243,234,.66)';
     const ACC = 'rgba(131,185,171,.85)';
     scene.label('outside the cell', [-1.35, 1.42, 0.0], OUT, '10px ui-monospace, Menlo, monospace', 'left');
-    scene.label('membrane bilayer', [-0.10, -0.34, 1.05], OUT, '10px ui-monospace, Menlo, monospace', 'left');
+    leader([PUMP.x + 0.26, 0.66, 0.0], [PUMP.x - 0.02, 0.52, 0.0]);
     scene.label('efflux pump', [PUMP.x + 0.30, 0.62, 0.0], ACC, '10px ui-monospace, Menlo, monospace', 'left');
     scene.label('the drug', [-0.95, 1.12, 0.42], 'rgba(79,158,203,.9)', '10px ui-monospace, Menlo, monospace', 'left');
-    scene.label('its target', [-1.40, -0.26, 0.72], ACC, '10px ui-monospace, Menlo, monospace', 'left');
-    scene.label('inside the cell', [-1.42, -1.02, 0.30], OUT, '10px ui-monospace, Menlo, monospace', 'left');
+    /* the words sit clear of the scene and a hairline points at the object, so a label
+       can never be mistaken for a word floating near something else */
+    leader([-1.60, -1.02, 0.36], [-0.80, -0.66, 0.20]);
+    scene.label('its target', [-1.64, -1.04, 0.36], ACC, '10px ui-monospace, Menlo, monospace', 'left');
   }
 
-  function loop() {
-    draw();
+  function leader(from, to) {
+    const a = scene.project(from);
+    const b = scene.project(to);
+    if (!a || !b) return;
+    ctx.strokeStyle = 'rgba(131,185,171,.5)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y + 3);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+  }
+
+/* A canvas stacked in the dive is still "intersecting" while its stage sits at opacity 0,
+   so visibility alone is not enough: only the stage actually being looked at draws, and
+   nothing draws while the tab is hidden. */
+function stageOn(el) {
+  if (document.hidden) return false;
+  const st = el.closest ? el.closest('.dive-stage') : null;
+  if (!st) return true;
+  const o = parseFloat(st.style.opacity || '1');
+  return !(o <= 0.02);
+}
+
+  let lastDraw = 0;
+  function loop(now) {
+    /* off screen, or behind another dive stage, the scene stops entirely: the camera's
+       idle spin keeps changing, so without this the loop redraws a canvas nobody sees */
+    if (visible && stageOn(canvas) && now - lastDraw >= 45) { lastDraw = now; draw(); }
     raf = requestAnimationFrame(loop);
   }
 

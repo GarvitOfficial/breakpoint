@@ -335,31 +335,33 @@ export function drawHistogram(canvas, opts) {
   ctx.clearRect(0, 0, w, h);
   const { bins, highlightFold } = opts;
   const n = bins.length;
-  const maxW = Math.max(0.001, ...bins.map((d) => d.weight));
   const bw = b.w / n;
 
-  ctx.font = '9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+  /* the vertical axis is the share of the actively growing population, 0-100%: a
+     genotype at 1% and one at 100% must not draw the same height */
+  ctx.font = '9px ui-monospace, SFMono-Regular, Menlo, monospace';
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (const f of [0, 0.25, 0.5, 0.75, 1]) {
+    ctx.strokeStyle = GRID;
+    ctx.beginPath(); ctx.moveTo(b.x, b.y + b.h - f * b.h); ctx.lineTo(b.x + b.w, b.y + b.h - f * b.h); ctx.stroke();
+    ctx.fillStyle = MUTED;
+    ctx.fillText(`${Math.round(f * 100)}%`, b.x - 5, b.y + b.h - f * b.h);
+  }
+
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
   for (let i = 0; i < n; i++) {
     const bin = bins[i];
     const x = b.x + i * bw;
-    const bh = (bin.weight / maxW) * (b.h - 12);
+    const bh = Math.max(0, Math.min(1, bin.weight)) * b.h;
     const y = b.y + b.h - bh;
-    const fold = Math.pow(2, bin.log2);
-    let color = '#dcd8cd';
-    if (bin.weight > 0.001) {
-      if (fold < 4) color = '#2f7e72';
-      else if (fold < 16) color = '#d9a441';
-      else if (fold < 64) color = '#c25a25';
-      else color = '#a8321f';
-    }
+    const fold = bin.fold;
+    /* one rule for resistance everywhere in the app: an eightfold MIC increase or more */
+    const color = bin.weight <= 0.0005 ? '#dcd8cd' : fold >= 8 ? '#c25a25' : '#2f7e72';
     ctx.fillStyle = color;
-    ctx.fillRect(x + 1.5, y, Math.max(2, bw - 3), bh);
-    if (bin.log2 % 2 === 0) {
-      ctx.fillStyle = MUTED;
-      ctx.font = '9px ui-monospace, SFMono-Regular, Menlo, monospace';
-      ctx.fillText(fold >= 1 ? `${fold}×` : `1/${(1 / fold).toFixed(0)}`, x + bw / 2, b.y + b.h + 6);
-    }
+    ctx.fillRect(x + 2, y, Math.max(2, bw - 4), bh);
+    ctx.fillStyle = MUTED;
+    ctx.font = '9px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillText(fold >= 1 ? `${fold}×` : `1/${(1 / fold).toFixed(0)}`, x + bw / 2, b.y + b.h + 6);
   }
   ctx.strokeStyle = FAINT;
   ctx.beginPath(); ctx.moveTo(b.x, b.y + b.h); ctx.lineTo(b.x + b.w, b.y + b.h); ctx.stroke();

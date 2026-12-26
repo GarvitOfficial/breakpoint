@@ -216,9 +216,24 @@ export function createColony3D(canvas, opts = {}) {
     }
   }
 
-  function loop() {
+/* A canvas stacked in the dive is still "intersecting" while its stage sits at opacity 0,
+   so visibility alone is not enough: only the stage actually being looked at draws, and
+   nothing draws while the tab is hidden. */
+function stageOn(el) {
+  if (document.hidden) return false;
+  const st = el.closest ? el.closest('.dive-stage') : null;
+  if (!st) return true;
+  const o = parseFloat(st.style.opacity || '1');
+  return !(o <= 0.02);
+}
+
+  let lastDraw = 0;
+  function loop(now) {
     raf = requestAnimationFrame(loop);
-    if (!visible) return;
+    /* the plate is a slow object: 20 fps is indistinguishable from 60 here and leaves the
+       scroll free to run at its own rate */
+    if (!visible || !stageOn(canvas) || now - lastDraw < 45) return;
+    lastDraw = now;
     draw();
   }
 

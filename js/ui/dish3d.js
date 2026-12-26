@@ -56,9 +56,20 @@ export function createDish3D(canvas, opts = {}) {
     lastKey = '';
   }
 
+/* A canvas stacked in the dive is still "intersecting" while its stage sits at opacity 0,
+   so visibility alone is not enough: only the stage actually being looked at draws, and
+   nothing draws while the tab is hidden. */
+function stageOn(el) {
+  if (document.hidden) return false;
+  const st = el.closest ? el.closest('.dive-stage') : null;
+  if (!st) return true;
+  const o = parseFloat(st.style.opacity || '1');
+  return !(o <= 0.02);
+}
+
   function render(now) {
     raf = requestAnimationFrame(render);
-    if (!sim || !visible || !sim.frames || !sim.frames.length) return;
+    if (!sim || !visible || !stageOn(canvas) || !sim.frames || !sim.frames.length) return;
 
     const dt = now - last;
     last = now;
@@ -153,6 +164,18 @@ export function createDish3D(canvas, opts = {}) {
     replay() { frame = 0; playing = true; last = performance.now(); lastKey = ''; },
     onSeed(cb) { onSeed = cb; },
     onPick(cb) { onPick = cb; },
+
+    /* fit the object to the container: the projection scales by fov*min(w, h*2.55)/distance,
+       so solving for the distance that puts the object's radius at `margin` of the frame
+       keeps the plate centred and whole at any container size */
+    fit(radius = 1, margin = 0.86) {
+      const { w, h } = scene.size;
+      if (!w || !h) return;
+      const f = scene.cam.fov * Math.min(w, h * 2.55);
+      const want = (f * radius) / (0.5 * Math.min(w, h) * margin);
+      scene.cam.distance = Math.max(2, Math.min(12, want));
+      lastKey = '';
+    },
     setView: (v) => { scene.setView(v); lastKey = ''; },
     resetView: () => { scene.resetView(); lastKey = ''; },
     get frameIndex() { return Math.floor(frame); },
