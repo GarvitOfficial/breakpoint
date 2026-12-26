@@ -1,5 +1,5 @@
 /**
- * Trough — application shell.
+ * Breakpoint — application shell.
  *
  * One state object, one simulation, five views. Controls recompute the run and
  * every panel redraws from the same result, so the numbers on screen can never
@@ -56,8 +56,8 @@ const PRESETS = [
   {
     id: 'plasmid',
     label: 'Beta-lactam',
-    note: 'Amoxicillin against an E. coli that already carries a resistance plasmid.',
-    cfg: { drugKey: 'amoxicillin', doseMg: 500, intervalH: 8, durationD: 7, adherence: 1, comboKey: 'none', inoculum: 1e7, seed: 4242 }
+    note: 'Amoxicillin against an E. coli that already carries a resistance plasmid: one cell in a million on day zero.',
+    cfg: { drugKey: 'amoxicillin', doseMg: 500, intervalH: 8, durationD: 7, adherence: 1, comboKey: 'none', inoculum: 1e7, plasmidSeed: 1e-6, seed: 4242 }
   }
 ];
 
@@ -69,6 +69,7 @@ const state = {
   adherence: 1,
   comboKey: 'none',
   inoculum: 1e7,
+  plasmidSeed: 0,
   seed: 4242,
   preset: 'standard'
 };
@@ -265,6 +266,7 @@ function computeAndRender(full = true) {
     adherence: state.adherence,
     comboKey: state.comboKey,
     inoculum: state.inoculum,
+    plasmidSeed: state.plasmidSeed,
     seed: state.seed,
     horizonDays: SIM.horizonDays
   });
@@ -307,7 +309,33 @@ function mechShares(idx) {
   return out;
 }
 
-function renderAll(p) {
+/* The class layers and the mechanism series are the same for every frame of a run:
+   building them per frame was 240,000 element writes at 60 fps. Cache them against
+   the series object, which is replaced whenever a new run is solved. */
+let derivedCache = null;
+let legendsFor = null;
+function derivedSeries(s) {
+  if (derivedCache && derivedCache.src === s) return derivedCache;
+  const layers = [0, 1, 2, 3].map((k) => ({
+    color: CLASS_COLORS[k],
+    values: GENOTYPES.filter((g) => CLASS_OF(g.mask) === k).reduce(
+      (acc, g) => acc.map((v, i) => v + (s.genotypes[g.index][i] || 0)), new Array(s.timeH.length).fill(0)
+    )
+  })).filter((l) => l.values.some((v) => v > 0));
+  const mechSeries = [0, 1, 2].map((k) => ({
+    color: ['#1d6fa5', '#c2761a', '#6a4fa3'][k],
+    values: GENOTYPES.reduce(
+      (acc, g) => acc.map((v, i) => v + (g.mask & [1, 2, 4][k] ? (s.genotypes[g.index][i] || 0) : 0)),
+      new Array(s.timeH.length).fill(0)
+    )
+  }));
+  derivedCache = { src: s, layers, mechSeries };
+  return derivedCache;
+}
+
+/* light = the frame between two others during playback: only the two views a viewer
+   can actually see change frame to frame. The rest are redrawn every fourth frame. */
+function renderAll(p, light = false) {
   if (!result) return;
   const s = result.series;
   const idx = sampleIndex(p);
@@ -322,7 +350,7 @@ function renderAll(p) {
     drugWindow: [0, state.durationD * 24]
   });
 
-  drawPk($('chartPk'), {
+  if (!light) drawPk($('chartPk'), {
     times: s.timeH,
     conc: s.conc,
     comboConc: result.comboDrug ? s.comboConc : null,
@@ -334,26 +362,13 @@ function renderAll(p) {
     progress: p
   });
 
-  const layers = [0, 1, 2, 3].map((k) => ({
-    color: CLASS_COLORS[k],
-    values: GENOTYPES.filter((g) => CLASS_OF(g.mask) === k).reduce(
-      (acc, g) => acc.map((v, i) => v + (s.genotypes[g.index][i] || 0)), new Array(s.timeH.length).fill(0)
-    )
-  })).filter((l) => l.values.some((v) => v > 0));
-
-  drawComposition($('chartComp'), { times: s.timeH, layers, progress: p });
-
-  const bins = micDistribution(result, idx);
-  drawHistogram($('chartMic'), { bins, highlightFold: result.series.micShift[idx] });
-
-  const mechSeries = [0, 1, 2].map((k) => ({
-    color: ['#1d6fa5', '#c2761a', '#6a4fa3'][k],
-    values: GENOTYPES.reduce(
-      (acc, g) => acc.map((v, i) => v + (g.mask & [1, 2, 4][k] ? (s.genotypes[g.index][i] || 0) : 0)),
-      new Array(s.timeH.length).fill(0)
-    )
-  }));
-  drawMechanisms($('chartMech'), { times: s.timeH, series: mechSeries, progress: p });
+  if (!light) {
+    const { layers, mechSeries } = derivedSeries(s);
+    drawComposition($('chartComp'), { times: s.timeH, layers, progress: p });
+    const bins = micDistribution(result, idx);
+    drawHistogram($('chartMic'), { bins, highlightFold: result.series.micShift[idx] });
+    drawMechanisms($('chartMech'), { times: s.timeH, series: mechSeries, progress: p });
+  }
 
   // dish
   const shares = classShares(idx);
@@ -366,7 +381,9 @@ function renderAll(p) {
   $('chipOutcome').textContent = `${fmtNum(s.total[idx])} CFU/mL`;
   $('chipOutcome').className = 'chip ' + (s.total[idx] < 1e2 ? 'chip-good' : s.total[idx] > 1e7 ? 'chip-bad' : 'chip-warn');
 
-  // legends
+  // legends: rebuilt only when a new run is solved, not 60 times a second
+  if (legendsFor !== result) {
+  legendsFor = result;
   $('legendPop').innerHTML = `
     <span><i style="background:#0f1419"></i>total viable</span>
     <span><i style="background:#2f7e72"></i>actively growing</span>
@@ -384,6 +401,7 @@ function renderAll(p) {
     ['#c2761a', 'reduced uptake'],
     ['#6a4fa3', 'plasmid']
   ].map(([c, l]) => `<span><i style="background:${c}"></i>${l}</span>`).join('');
+  }
 }
 
 /* ── 3D dish ─────────────────────────────────────────────────────────── */
@@ -442,7 +460,11 @@ function updateDishNote(seedEvent) {
   if (!note || !spatial) return;
   const s = plateSummary(spatial);
   if (seedEvent) {
-    const zone = spatial.ZONES[spatial.zoneOf[(seedEvent.row ?? 10) * spatial.COLS + (seedEvent.col ?? 8)]];
+    /* zoneOf is indexed by column on the staircase plate; the radial plate carries a
+       per-cell zone. Indexing it by row*COLS+col read past the end and printed undefined. */
+    const cell = (seedEvent.row ?? 10) * spatial.COLS + (seedEvent.col ?? 8);
+    const zoneIndex = spatial.radial ? spatial.cellZone[cell] : spatial.zoneOf[seedEvent.col ?? 8];
+    const zone = spatial.ZONES[zoneIndex] ?? spatial.ZONES[0];
     note.textContent = zone >= 64
       ? `You seeded a fully resistant colony at ${zone}× the wild-type MIC. Nothing in the population can go further than this, so it stalls: resistance has a ceiling, and that ceiling is why high-dose regimens work.`
       : `You seeded a fully resistant colony at ${zone}× the wild-type MIC. With the drug this weak there, it does not stall; it spreads back down the plate and takes the lawn with it.`;
@@ -489,7 +511,7 @@ function renderVerdict() {
     { k: 'Peak load', v: `${fmtNum(m.peakTotal)}`, s: 'CFU/mL' },
     { k: 'Resistance at day 14', v: `${(m.finalResistantFraction * 100).toFixed(1)}%`, s: 'of living cells', tone: m.finalResistantFraction > 0.1 ? 'bad' : m.finalResistantFraction > 0.01 ? 'warn' : 'good' },
     { k: 'First mutant detected', v: m.resistanceFirstSeenH === null ? 'never' : `day ${(m.resistanceFirstSeenH / 24).toFixed(1)}`, s: '≥0.01% of cells' },
-    { k: 'AUC₂₄/MIC', v: Math.round(m.aucOverMic).toLocaleString(), s: 'target ≥ 125', tone: m.aucOverMic >= 125 ? 'good' : 'bad' },
+    { k: 'AUC₂₄/MIC', v: Math.round(m.aucOverMic).toLocaleString(), s: 'target ≥ 125 · last day of course', tone: m.aucOverMic >= 125 ? 'good' : 'bad' },
     { k: '%T>MIC', v: `${Math.round(m.fractionAboveMic * 100)}%`, s: 'target 50–70%', tone: m.fractionAboveMic >= 0.5 ? 'good' : 'bad' },
     { k: 'Cmax/MIC', v: (m.cmax / m.mic0).toFixed(0), s: 'target ≥ 10', tone: m.cmax / m.mic0 >= 10 ? 'good' : 'bad' },
     { k: 'Cmax/MPC', v: (m.cmax / m.mpc).toFixed(1), s: '≥1 keeps above the window', tone: m.cmax / m.mpc >= 1 ? 'good' : 'bad' },
@@ -517,7 +539,7 @@ function narrative(r) {
     return {
       title: `Cleared on day ${m.daysToClearance.toFixed(1)}.`,
       text: clean
-        ? `${drug} kept the free concentration far enough above the mutant prevention concentration that first-step mutants never got a foothold. The population fell below the culture-negative threshold and the host cleared what was left. Peak resistant fraction across the whole run: ${peakPct}%.`
+        ? `That is the actively growing population crossing the culture-negative threshold, not the whole population: the chart plots total cells, which lag behind it. ${drug} kept the free concentration far enough above the mutant prevention concentration that first-step mutants never got a foothold. Peak resistant fraction across the whole run: ${peakPct}%.`
         : `${drug} cleared the infection, but not before selection had a turn: resistant cells peaked at ${peakPct}% of the population and were only outgrown once the drug removed their advantage. A narrower margin and this run ends differently.`
     };
   }
@@ -574,11 +596,13 @@ function play() {
   $('playBtn').textContent = 'Running…';
   const start = performance.now();
   const duration = 4600;
+  let frameNo = 0;
   const tick = (now) => {
     const p = Math.min(1, (now - start) / duration);
     const eased = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
     playhead = eased;
-    renderAll(eased);
+    frameNo += 1;
+    renderAll(eased, frameNo % 4 !== 0);
     if (p < 1) {
       rafId = requestAnimationFrame(tick);
     } else {
@@ -673,7 +697,7 @@ function landscapeColor(cell) {
 
 function drawLandscape() {
   const canvas = $('chartLandscape');
-  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const rect = canvas.getBoundingClientRect();
   const w = rect.width || 700;
   const h = 300;
@@ -941,7 +965,7 @@ function downloadCsv() {
   const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `trough-${state.drugKey}-${state.doseMg}mg-${state.intervalH}h.csv`;
+  a.download = `breakpoint-${state.drugKey}-${state.doseMg}mg-${state.intervalH}h.csv`;
   a.click();
   URL.revokeObjectURL(a.href);
   flash($('csvBtn'), 'Saved');
@@ -1105,6 +1129,14 @@ function init() {
   dish = createDish($('dish'), { count: 1400 });
   wave = createWave($('waveCanvas'));
   dish3d = createDish3D($('dishCanvas'), { onFrame: onDishFrame });
+  /* clicking the plate drops a fully resistant colony at that spot. The renderer had
+     the handler and the setter; nothing ever subscribed, so the copy was a promise the
+     page did not keep. */
+  dish3d.onSeed(({ col, row, tH }) => {
+    scheduleSpatial({ seedEvent: { col, row, tH, amount: 2e5, mask: 7 } }, 0);
+    /* then let it grow: a colony that appears and never moves reads as a bug */
+    setTimeout(() => { if (dish3d) dish3d.replay(); }, 260);
+  });
   diveDish = createDish2D($('diveDish'));
   diveSim = simulatePlate({ drugKey: state.drugKey, mode: 'radial', seed: state.seed });
   diveDish.setSim(diveSim);

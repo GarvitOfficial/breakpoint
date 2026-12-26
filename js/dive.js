@@ -95,6 +95,7 @@ export function createDive(opts = {}) {
       const toggle = () => {
         const i = Number(el.dataset.i);
         taken[i] = !taken[i];
+        anchorAt(el);
         buildPack();
         updateReadout();
       };
@@ -121,6 +122,17 @@ export function createDive(opts = {}) {
       : `${r.days} days · none taken`;
   }
 
+  /* the point the zoom grows out of: the blister that was just pressed, in viewport
+     coordinates, so the hole expands into the plate instead of the hero scaling about
+     its own centre. */
+  function anchorAt(el) {
+    const r = el.getBoundingClientRect();
+    const sr = section.getBoundingClientRect();
+    const x = r.left + r.width / 2 - sr.left;
+    const y = r.top + r.height / 2 - sr.top;
+    stages.forEach((st) => { st.style.transformOrigin = `${x.toFixed(0)}px ${y.toFixed(0)}px`; });
+  }
+
   /* scroll: one continuous zoom through the three levels ------------------ */
 
   stages.forEach((s, i) => {
@@ -142,16 +154,29 @@ export function createDive(opts = {}) {
     const p = Math.min(1, Math.max(0, (window.scrollY - top) / span));
     const s = p * (stages.length - 1);
 
+    /* Only one level is legible at a time: each stage holds across its own span and the
+       handover happens in the first 30% of the next. The old curve had two stages at
+       40% opacity mid-dive, which read as a cross-dissolve rather than a zoom. */
+    const k = Math.min(stages.length - 1, Math.floor(s));
+    const t = Math.min(1, Math.max(0, s - k));
+    const XFADE = 0.3;
+    /* hold the current level for 70% of its span, then hand over in the last 30% */
+    const handover = Math.min(1, Math.max(0, (t - (1 - XFADE)) / XFADE));
     stages.forEach((el, i) => {
       const d = s - i;
-      const scale = Math.pow(2, d * 1.85);
-      const opacity = Math.max(0, 1 - Math.abs(d) * 1.2);
+      let opacity = 0;
+      if (i === k) opacity = 1 - handover;
+      else if (i === k + 1) opacity = handover;
+      /* the deepest levels are already drawn at full frame, so they must not grow past
+         it: past ~1.35 the dish and the cell simply overflow the viewport */
+      const cap = i >= stages.length - 1 ? 0.35 : 0.9;
+      const scale = i <= k + 1 ? Math.pow(2, Math.max(-0.9, Math.min(cap, d * 1.05))) : 1;
       el.style.transform = `scale(${scale.toFixed(4)})`;
       el.style.opacity = opacity.toFixed(3);
       el.style.zIndex = String(20 - Math.round(Math.abs(d) * 3));
     });
 
-    const idx = Math.round(s);
+    const idx = k;
     if (idx !== lastIdx) {
       lastIdx = idx;
       const st = stages[idx];
@@ -181,7 +206,16 @@ export function createDive(opts = {}) {
     runBtn.addEventListener('click', () => {
       const r = regimen();
       if (opts.onRun) opts.onRun(r);
+      /* walk the dive: land on the plate level first, and only offer the lab from there */
+      const span = Math.max(1, section.offsetHeight - window.innerHeight);
+      const plateAt = section.offsetTop + span * 0.5;
+      if (window.scrollY < plateAt - 40) {
+        window.scrollTo({ top: plateAt, behavior: 'smooth' });
+        runBtn.textContent = 'Open the lab';
+        return;
+      }
       document.getElementById('lab').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      runBtn.textContent = 'Run what is left';
     });
   }
 
