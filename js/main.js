@@ -688,25 +688,39 @@ function renderVerdict() {
     { k: 'Doses taken', v: `${m.doses}`, s: `of ${Math.ceil((state.durationD * 24) / state.intervalH)} scheduled`, g: 'Counted from the blisters you pressed, not from the prescription.' }
   ];
 
-  /* the tile counts the 8x marker, the population can be entirely non-wild-type: say both,
-     from the genotype series, so the panel cannot be read as "a third resistant" */
+  /* The tile counts the 8x marker, so the line under it has to say which cells those are.
+     It used to say "no wild-type cells remain" and name the folds 4x and 8x in the string:
+     wild type is rarely zero, and the folds are the drug's own multipliers, which differ
+     per drug (ciprofloxacin 8/4/8, gentamicin 2/2/16), so both are read from the genotype
+     series and genotypeMic here rather than written down. */
   const foot = $('metricsFoot');
   if (foot) {
     const gi = result.series.genotypes;
     const last = gi[0] ? gi[0].length - 1 : -1;
     if (last >= 0) {
-      const share = (mask) => {
-        const g = GENOTYPES.find((x) => x.mask === mask);
-        return g ? (gi[g.index][last] || 0) : 0;
+      const foldOf = (mask) => genotypeMic(result.drug, mask) / result.drug.mic0;
+      const nameOf = (mask) => {
+        const parts = [];
+        if (mask & 1) parts.push('target-site');
+        if (mask & 2) parts.push('reduced accumulation');
+        if (mask & 4) parts.push('plasmid gene');
+        return parts.length ? parts.join(' plus ') : 'wild type';
       };
-      const wt = share(0);
-      const single = GENOTYPES.filter((g) => g.mask && (g.mask & (g.mask - 1)) === 0)
-        .reduce((a, g) => a + (gi[g.index][last] || 0), 0);
-      const multi = 1 - wt - single;
-      if (wt < 0.005 && single > 0.01 && multi > 0.01) {
-        foot.textContent = `No wild-type cells remain: ${(single * 100).toFixed(1)}% carry one mechanism at 4x MIC, ${(multi * 100).toFixed(1)}% carry two or more at 8x or more.`;
-        foot.hidden = false;
-      } else { foot.hidden = true; foot.textContent = ''; }
+      const pct = (v) => { const p = v * 100; return p >= 1 ? p.toFixed(1) : p.toFixed(2); };
+      const wt = gi[0][last] || 0;
+      const top = GENOTYPES.filter((g) => g.mask && (gi[g.index][last] || 0) > 0)
+        .map((g) => ({ mask: g.mask, v: gi[g.index][last] || 0 }))
+        .sort((a, b) => b.v - a.v)
+        .slice(0, 2)
+        .map((t) => `${nameOf(t.mask)} at ${pct(t.v)}% (${Math.round(foldOf(t.mask))}x MIC)`);
+      const head = wt > 0
+        ? `Wild type is ${pct(wt)}% of the actively growing population`
+        : 'No wild-type cells remain';
+      const tail = top.length === 2
+        ? `; the two largest genotypes are ${top[0]} and ${top[1]}.`
+        : top.length === 1 ? `; the largest genotype is ${top[0]}.` : '.';
+      foot.textContent = `${head}${tail}`;
+      foot.hidden = false;
     }
   }
   $('metrics').innerHTML = tiles.map((t) => `
