@@ -69,7 +69,9 @@ test('stopping a course early leaves a reservoir that regrows', () => {
 });
 
 test('a second drug rescues a dose that fails alone', () => {
-  const mono = simulate({ drugKey: 'ciprofloxacin', doseMg: 100, intervalH: 24, durationD: 7 });
+  // the scenario is about an infection that already carries a resistant cell; with a
+  // fully susceptible start the same dose clears and there is nothing to rescue.
+  const mono = simulate({ drugKey: 'ciprofloxacin', doseMg: 100, intervalH: 24, durationD: 7, plasmidSeed: 1e-6 });
   const combo = simulate({ drugKey: 'ciprofloxacin', doseMg: 100, intervalH: 24, durationD: 7, comboKey: 'gentamicin' });
   assert.ok(mono.metrics.finalResistantFraction > 0.5);
   assert.equal(combo.endState.key, 'cleared');
@@ -100,7 +102,7 @@ test('populations never go negative and always stay finite', () => {
 });
 
 test('the MIC distribution tracks the genotype mix', () => {
-  const r = simulate({ drugKey: 'ciprofloxacin', doseMg: 100, intervalH: 24, durationD: 7 });
+  const r = simulate({ drugKey: 'ciprofloxacin', doseMg: 100, intervalH: 24, durationD: 7, plasmidSeed: 1e-6 });
   const end = micDistribution(r, r.series.timeH.length - 1);
   const resistantWeight = end.filter((b) => Math.pow(2, b.log2) >= 8).reduce((s, b) => s + b.weight, 0);
   assert.ok(resistantWeight > 0.5, 'most of the population should sit at 8x MIC or above');
