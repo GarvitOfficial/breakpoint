@@ -104,8 +104,24 @@ export function createDive(opts = {}) {
          pointer, and the press rebuilds the pack, so four fast clicks used to land as two
          doses. pointerdown fires before the rebuild, once per press. */
       svg.addEventListener('pointerdown', (e) => {
-        const el = e.target.closest && e.target.closest('.blister');
-        if (!el) return;
+        let el = e.target.closest && e.target.closest('.blister');
+        if (!el) {
+          /* A press that falls between two blisters resolves to the nearest centre rather
+             than to nothing. On a 23 px row pitch the drawn target is 23 px tall and a
+             44 px rect would overlap its neighbours, which is what makes the wrong pill
+             take the press; the nearest centre gives every point inside the pack one
+             answer, the same one a finger aimed at a pill expects, and leaves a press
+             well outside the pack doing nothing. */
+          let best = null;
+          let bestD = Infinity;
+          for (const g of svg.querySelectorAll('.blister')) {
+            const b = g.getBoundingClientRect();
+            const d = Math.hypot(e.clientX - (b.left + b.width / 2), e.clientY - (b.top + b.height / 2));
+            if (d < bestD) { bestD = d; best = g; }
+          }
+          if (!best || bestD > 22) return;
+          el = best;
+        }
         e.preventDefault();
         toggleBlister(Number(el.dataset.i), el);
       });
@@ -218,6 +234,13 @@ export function createDive(opts = {}) {
          the time the incoming level is fully in: no resting ghost either */
       if (i === k) opacity = Math.max(0.35 * (1 - h), 1 - h * 1.4);
       else if (i === k + 1) opacity = Math.min(1, Math.max(0, h * 1.4 - 0.25));
+      /* a stage at zero opacity is not on screen, so nothing about it is worth writing:
+         the transform, the caption opacities and the z-index were being set on every
+         scroll frame for stages nobody could see */
+      if (opacity <= 0.001) {
+        if (el.style.opacity !== '0') { el.style.opacity = '0'; el.style.zIndex = '0'; }
+        return;
+      }
       /* the deepest levels are already drawn at full frame, so they must not grow past
          it: past ~1.35 the dish and the cell simply overflow the viewport */
       const cap = i >= stages.length - 1 ? 0.35 : 0.9;
