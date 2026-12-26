@@ -89,7 +89,12 @@ export function createDish3D(canvas, opts = {}) {
       floorY: -0.46,
       showAxisTitle: false,
       scaleBar: opts.scaleBar !== false,
-      showZoneLabels: opts.showZoneLabels !== false
+      showZoneLabels: opts.showZoneLabels !== false,
+      bgTop: opts.bgTop,
+      bgBot: opts.bgBot,
+      fogColor: opts.fogColor,
+      floorGrid: opts.floorGrid,
+      pool: opts.pool
     });
 
     if (opts.onFrame) opts.onFrame({ index: idx, day: sim.times[idx] / 24, done: !playing });

@@ -43,7 +43,7 @@ function classOfMask(mask) {
   return ((mask & 1) ? 1 : 0) + ((mask & 2) ? 1 : 0) + ((mask & 4) ? 1 : 0);
 }
 
-const FOG = [250, 248, 243];
+/* distance fades toward the ground colour, so the ground has to be configurable */
 
 export function drawPlate(scene, canvas, cfg = {}) {
   const sim = cfg.sim;
@@ -53,6 +53,7 @@ export function drawPlate(scene, canvas, cfg = {}) {
 
   const ctx = canvas.getContext('2d');
   const { w, h } = scene.size;
+  const FOG = cfg.fogColor || [250, 248, 243];
 
   const W = cfg.W ?? 3.0;
   const D = cfg.D ?? 1.45;
@@ -79,7 +80,8 @@ export function drawPlate(scene, canvas, cfg = {}) {
 
   /* a soft pool of light behind the plate, so the slab has somewhere to sit */
   const centre = scene.project([0, 0, 0]);
-  if (centre) {
+  /* on a dark ground the pool turns into a white glow that swallows the object */
+  if (centre && cfg.pool !== false) {
     const pool = ctx.createRadialGradient(centre.x, centre.y - h * 0.04, 10, centre.x, centre.y, w * 0.62);
     pool.addColorStop(0, 'rgba(255,255,255,.85)');
     pool.addColorStop(0.55, 'rgba(255,255,255,.35)');

@@ -12,7 +12,10 @@ export function fitCanvas(canvas) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const rect = canvas.getBoundingClientRect();
   const cssW = rect.width || canvas.clientWidth || 600;
-  const cssH = Number(canvas.getAttribute('height')) || 220;
+  /* The CSS height is stored in data-cssh by whoever sizes the canvas. Never
+     read the height attribute here: writing canvas.height also writes that
+     attribute, so on a 2x screen the two would double each other every frame. */
+  const cssH = Number(canvas.dataset.cssh) || Number(canvas.getAttribute('height')) || 220;
   canvas.width = Math.round(cssW * dpr);
   canvas.height = Math.round(cssH * dpr);
   const ctx = canvas.getContext('2d');
