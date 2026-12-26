@@ -206,11 +206,20 @@ export function createColony3D(canvas, opts = {}) {
           ctx.moveTo(outer[0].x, outer[0].y);
           for (let i = 1; i < outer.length; i++) ctx.lineTo(outer[i].x, outer[i].y);
           ctx.closePath();
-          ctx.strokeStyle = 'rgba(154,92,16,.55)';
-          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = 'rgba(226,178,96,.85)';
+          ctx.lineWidth = 1.3;
           ctx.setLineDash([4, 4]);
           ctx.stroke();
           ctx.setLineDash([]);
+          /* a dashed ring with no words is a mystery: it names itself now */
+          const lab = scene.project([d.x + d.r * 1.34, 0.004, d.z]);
+          if (lab) {
+            ctx.font = '12px ui-monospace, Menlo, monospace';
+            ctx.fillStyle = 'rgba(246,243,234,.9)';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('one colony', lab.x + 8, lab.y);
+          }
         }
       }
     }

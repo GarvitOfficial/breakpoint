@@ -56,8 +56,8 @@ export function drawPlate(scene, canvas, cfg = {}) {
   const FOG = cfg.fogColor || [250, 248, 243];
   const dark = !!cfg.dark;
   const RULE = dark ? 'rgba(240,238,230,.42)' : 'rgba(24,32,40,.42)';
-  const RULETEXT = dark ? 'rgba(240,238,230,.62)' : 'rgba(24,32,40,.62)';
-  const ZONETEXT = dark ? 'rgba(240,238,230,.55)' : '#5b6470';
+  const RULETEXT = dark ? 'rgba(246,243,234,.86)' : 'rgba(24,32,40,.82)';
+  const ZONETEXT = dark ? 'rgba(246,243,234,.8)' : '#4a525d';
 
   const W = cfg.W ?? 3.0;
   const D = cfg.D ?? 1.45;
@@ -72,7 +72,19 @@ export function drawPlate(scene, canvas, cfg = {}) {
   const rows = sim.ROWS;
   const cw = W / cols;
   const ch = D / rows;
-  const zoneTop = (z) => (stair ? z * terraceH : 0);
+  /* The terraces used to rise toward the highest drug, so the silhouette said "more" where
+     the data says "less". Height now belongs to the population: an empty band is flat agar
+     at the plate plane, and only a band with cells in it is lifted. */
+  const zoneTop = (z) => {
+    if (!stair) return 0;
+    let dens = 0;
+    if (sim && sim.frames && sim.frames.length) {
+      const f = sim.frames[Math.min(sim.frames.length - 1, cfg.idx ?? 0)];
+      const cols = sim.COLS;
+      for (let c = 0; c < sim.CELLS; c++) if (sim.cellZone[c] === z) dens = Math.max(dens, f.density[c] || 0);
+    }
+    return dens > 1e4 ? Math.min(1, (Math.log10(dens) - 4) / 6) * terraceH * 3 : 0;
+  };
 
   /* ── the ground it sits on ─────────────────────────────────────────── */
   ctx.clearRect(0, 0, w, h);

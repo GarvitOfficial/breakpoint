@@ -4,7 +4,7 @@
  */
 
 const INK = '#0f1419';
-const MUTED = '#8b929b';
+const MUTED = '#6b7480'; // canvas text: same contrast floor as the CSS tokens
 const GRID = '#eeece6';
 const FAINT = '#d9d4c9';
 

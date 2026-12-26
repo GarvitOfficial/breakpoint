@@ -4,6 +4,10 @@
  * 600 KB library or a network request. Everything is plain canvas 2D.
  */
 
+/* the reader's system setting: no idle orbit, no zoom ladder, no auto-play */
+export const REDUCED = typeof window !== 'undefined' && window.matchMedia
+  ? window.matchMedia('(prefers-reduced-motion: reduce)').matches : false;
+
 export function createScene(canvas, opts = {}) {
   const ctx = canvas.getContext('2d');
   let w = 0;
@@ -24,16 +28,17 @@ export function createScene(canvas, opts = {}) {
   let dragging = false;
   let lastX = 0;
   let lastY = 0;
-  let spin = opts.autoSpin ?? 0.055;
+  let spin = REDUCED ? 0 : (opts.autoSpin ?? 0.055);
   let idleSince = performance.now();
   let frame = null;
   let hoverCb = null;
 
   function resize() {
-    const rect = canvas.getBoundingClientRect();
     dpr = Math.min(window.devicePixelRatio || 1, 2);
-    w = rect.width || 700;
-    h = rect.height || 420;
+    /* offsetWidth is the untransformed layout box: the dive scales this canvas, and
+       sizing from the scaled rect resized the backing store on every scroll frame */
+    w = canvas.offsetWidth || 700;
+    h = canvas.offsetHeight || 420;
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

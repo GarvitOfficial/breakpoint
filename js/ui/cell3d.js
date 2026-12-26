@@ -24,6 +24,9 @@ const HEAD = 0.062;
 
 /* the pump: a barrel of six columns crossing the membrane, with a channel up the middle */
 const PUMP = { x: 0.52, z: 0.0, r: 0.235 };
+const OUTER = 0.86;         // the outer membrane, a second sheet above the inner one
+const PORINS = [{ x: -0.95, z: 0.22, r: 0.13 }, { x: -0.30, z: -0.30, r: 0.11 }, { x: 1.15, z: -0.22, r: 0.12 }];
+const ENZYME = { x: 1.02, z: 0.34 };
 
 /* where the drug is: outside, in the channel, expelled, and one bound to the target */
 const DRUGS = [
@@ -132,10 +135,23 @@ export function createCell3D(canvas, opts = {}) {
     /* the mouth of the channel, so the exit reads as an opening */
     box(PUMP.x, 0.46, PUMP.z, 0.34, 0.05, 0.34, [180, 120, 32], quads);
 
-    /* the target inside: two lobes with a drug clamped between them */
-    box(-0.72, -0.62, 0.18, 0.20, 0.20, 0.20, [47, 126, 114], quads);
-    box(-0.50, -0.62, 0.18, 0.16, 0.16, 0.16, [47, 126, 114], quads);
-    box(-1.02, -0.62, 0.18, 0.14, 0.14, 0.14, [40, 104, 96], quads);
+    /* the target is a membrane protein: a beta-lactam binds penicillin-binding proteins
+       sitting in the inner membrane, so it stands across the sheet rather than floating
+       in the cytoplasm */
+    box(-0.72, 0.02, 0.18, 0.22, 0.42, 0.22, [47, 126, 114], quads);
+    box(-0.50, 0.02, 0.18, 0.16, 0.34, 0.16, [47, 126, 114], quads);
+    box(-1.02, 0.02, 0.18, 0.14, 0.30, 0.14, [40, 104, 96], quads);
+
+    /* a beta-lactamase in the space between the membranes, with the drug it has cut:
+       for amoxicillin this enzyme, not the pump, is what the cell actually relies on */
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      box(ENZYME.x + Math.cos(a) * 0.11, 0.52 + Math.sin(a) * 0.05, ENZYME.z + Math.sin(a) * 0.11,
+        0.13, 0.13, 0.13, [196, 128, 96], quads);
+    }
+    /* the cut molecule: two halves drifting apart */
+    box(ENZYME.x + 0.30, 0.46, ENZYME.z - 0.10, 0.09, 0.09, 0.09, [79, 158, 203], quads);
+    box(ENZYME.x + 0.46, 0.40, ENZYME.z - 0.20, 0.09, 0.09, 0.09, [79, 158, 203], quads);
 
     /* the drug molecules, one of them riding up the pump channel */
     for (const d of DRUGS) {
@@ -158,8 +174,23 @@ export function createCell3D(canvas, opts = {}) {
     /* the heads are drawn in the same depth order as the boxes: painted afterwards they
        hid the pump completely, which is the one thing this level has to show */
     const beads = [];
-    for (let layer = 0; layer < 2; layer++) {
-      const y = layer === 0 ? HALF : -HALF;
+    for (let layer = 0; layer < 3; layer++) {
+      /* 0 and 1 are the inner bilayer, 2 is the outer membrane */
+      const y = layer === 0 ? HALF : layer === 1 ? -HALF : OUTER;
+      if (layer === 2) {
+        for (let ix = 0; ix < NX; ix++) {
+          for (let iz = 0; iz < NZ; iz++) {
+            const x = (ix - (NX - 1) / 2) * PITCH;
+            const z = (iz - (NZ - 1) / 2) * PITCH;
+            if (PORINS.some((q) => Math.hypot(x - q.x, z - q.z) < q.r + 0.04)) continue;
+            if (Math.hypot(x - PUMP.x, z - PUMP.z) < PUMP.r + 0.03) continue;
+            const p = scene.project([x, y, z]);
+            if (!p) continue;
+            beads.push({ p, r: HEAD * 0.85 * p.f, y, k: 0.72, depth: p.z });
+          }
+        }
+        continue;
+      }
       for (let ix = 0; ix < NX; ix++) {
         for (let iz = 0; iz < NZ; iz++) {
           const x = (ix - (NX - 1) / 2) * PITCH;
@@ -172,6 +203,20 @@ export function createCell3D(canvas, opts = {}) {
         }
       }
     }
+    /* porins: the channels a beta-lactam actually crosses the outer membrane through */
+    for (const q of PORINS) {
+      const p = scene.project([q.x, OUTER, q.z]);
+      if (!p) continue;
+      const r = q.r * p.f;
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, r, r * 0.55, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(131,185,171,.75)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(10,15,20,.55)';
+      ctx.fill();
+    }
+
     /* one painter's list: heads and faces sorted together, so a column of the pump is
        in front of the heads behind it and behind the heads in front of it */
     const all = quads.concat(beads.map((b) => ({ bead: b, depth: b.depth })));
@@ -200,11 +245,16 @@ export function createCell3D(canvas, opts = {}) {
     }
 
     /* labels, in the register of the rest of the page: small, monospace, quiet */
-    const OUT = 'rgba(246,243,234,.66)';
-    const ACC = 'rgba(131,185,171,.85)';
-    scene.label('outside the cell', [-1.35, 1.42, 0.0], OUT, '10px ui-monospace, Menlo, monospace', 'left');
+    const OUT = 'rgba(246,243,234,.88)';
+    const ACC = 'rgba(150,205,190,.95)';
+    const F = '12px ui-monospace, Menlo, monospace';
+    scene.label('outside the cell', [-1.55, 1.52, 0.0], OUT, F, 'left');
+    leader([-1.10, OUTER + 0.10, 0.0], [-1.10, OUTER, 0.0]);
+    scene.label('outer membrane, porins', [-1.95, OUTER + 0.34, 0.0], OUT, F, 'left');
+    leader([ENZYME.x - 0.02, 0.72, ENZYME.z], [ENZYME.x, 0.58, ENZYME.z]);
+    scene.label('beta-lactamase cuts the drug', [ENZYME.x + 0.10, 0.96, ENZYME.z], 'rgba(224,168,140,.95)', F, 'right');
     leader([PUMP.x + 0.26, 0.66, 0.0], [PUMP.x - 0.02, 0.52, 0.0]);
-    scene.label('efflux pump: drug out', [PUMP.x + 0.30, 0.62, 0.0], ACC, '10px ui-monospace, Menlo, monospace', 'left');
+    scene.label('efflux pump: drug out', [PUMP.x + 0.30, 0.62, 0.0], ACC, F, 'left');
     /* the barrel read as a cage with a drug sitting in it: an arrow leaving the mouth
        says what the pump does, without touching the geometry */
     const mouth = scene.project([PUMP.x, 0.92, 0.0]);
@@ -220,11 +270,11 @@ export function createCell3D(canvas, opts = {}) {
       ctx.lineTo(out.x - 2, out.y + 9);
       ctx.stroke();
     }
-    scene.label('the drug', [-0.95, 1.12, 0.42], 'rgba(79,158,203,.9)', '10px ui-monospace, Menlo, monospace', 'left');
+    scene.label('the drug', [-1.95, 1.30, 0.42], 'rgba(120,190,230,.95)', F, 'left');
     /* the words sit clear of the scene and a hairline points at the object, so a label
        can never be mistaken for a word floating near something else */
-    leader([-1.60, -1.02, 0.36], [-0.80, -0.66, 0.20]);
-    scene.label('its target', [-1.64, -1.04, 0.36], ACC, '10px ui-monospace, Menlo, monospace', 'left');
+    leader([-1.62, -0.72, 0.30], [-0.84, 0.02, 0.20]);
+    scene.label('PBP target, in the membrane', [-1.66, -0.78, 0.30], ACC, F, 'left');
   }
 
   function leader(from, to) {

@@ -38,6 +38,9 @@ export function createDish3DStair(canvas, opts = {}) {
       W: 3.0,
       D: 1.45,
       stair: true,
+      /* the caption already carries the 9 cm rule: a second bar in the canvas says the
+         same thing twice */
+      scaleBar: false,
       terraceH: 0.105,
       colH: 0.44,
       slabH: 0.16,
