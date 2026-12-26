@@ -111,6 +111,7 @@ function stageOn(el) {
       bgTop: opts.bgTop,
       bgBot: opts.bgBot,
       fogColor: opts.fogColor,
+      fog: opts.fog,
       floorGrid: opts.floorGrid,
       pool: opts.pool
     });
