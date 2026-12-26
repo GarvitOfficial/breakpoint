@@ -154,18 +154,79 @@ export function createScene(canvas, opts = {}) {
     frame = requestAnimationFrame(tick);
   }
 
-  // pointer controls
+  /* ── pointer controls: orbit, pan, pinch, wheel-zoom about the cursor ──────── */
+
+  const pointers = new Map();
+  let mode = 'orbit';
+  let panAnchor = null;
+  let pinchStart = 0;
+  let pinchDistance = 0;
+  let downAt = 0;
+
+  const local = (e) => {
+    const r = canvas.getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top];
+  };
+
+  function zoomAt(sx, sy, factor) {
+    /* keep the world point under the cursor where it is: zoom about the cursor, not
+       about the middle of the canvas */
+    const before = unprojectToPlane(sx, sy, 0);
+    cam.distance = Math.max(1.5, Math.min(12, cam.distance * factor));
+    const after = unprojectToPlane(sx, sy, 0);
+    if (before && after) {
+      cam.target[0] += before[0] - after[0];
+      cam.target[2] += before[2] - after[2];
+    }
+    idleSince = performance.now();
+  }
+
   canvas.addEventListener('pointerdown', (e) => {
-    dragging = true;
+    const [x, y] = local(e);
+    pointers.set(e.pointerId, { x, y });
+    canvas.setPointerCapture(e.pointerId);
+    downAt = performance.now();
+    if (pointers.size === 2) {
+      mode = 'pinch';
+      const pts = [...pointers.values()];
+      pinchStart = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      pinchDistance = cam.distance;
+    } else {
+      mode = (e.shiftKey || e.button === 1 || e.button === 2) ? 'pan' : 'orbit';
+      panAnchor = mode === 'pan' ? unprojectToPlane(x, y, 0) : null;
+    }
+    dragging = mode !== 'pinch';
     lastX = e.clientX;
     lastY = e.clientY;
-    canvas.setPointerCapture(e.pointerId);
-    canvas.style.cursor = 'grabbing';
+    canvas.style.cursor = mode === 'pan' ? 'move' : 'grabbing';
   });
+
   canvas.addEventListener('pointermove', (e) => {
+    const [x, y] = local(e);
+    if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x, y });
+
+    if (mode === 'pinch' && pointers.size >= 2) {
+      const pts = [...pointers.values()];
+      const spread = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (spread > 4 && pinchStart > 4) {
+        const want = Math.max(1.5, Math.min(12, pinchDistance * (pinchStart / spread)));
+        const mid = [(pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2];
+        zoomAt(mid[0], mid[1], want / cam.distance);
+      }
+      return;
+    }
+
     if (dragging) {
-      cam.yaw += (e.clientX - lastX) * 0.008;
-      cam.pitch = Math.max(-0.05, Math.min(1.25, cam.pitch + (e.clientY - lastY) * 0.006));
+      if (mode === 'pan' && panAnchor) {
+        const now = unprojectToPlane(x, y, 0);
+        if (now) {
+          cam.target[0] += panAnchor[0] - now[0];
+          cam.target[2] += panAnchor[2] - now[2];
+        }
+      } else {
+        cam.yaw += (e.clientX - lastX) * 0.008;
+        cam.pitch = Math.max(-0.05, Math.min(1.25, cam.pitch + (e.clientY - lastY) * 0.006));
+      }
       lastX = e.clientX;
       lastY = e.clientY;
       idleSince = performance.now();
@@ -173,20 +234,35 @@ export function createScene(canvas, opts = {}) {
       hoverCb(e);
     }
   });
+
   const endDrag = (e) => {
-    if (!dragging) return;
-    dragging = false;
-    idleSince = performance.now();
-    canvas.style.cursor = 'grab';
+    if (e && pointers.has(e.pointerId)) pointers.delete(e.pointerId);
+    if (pointers.size === 0) {
+      dragging = false;
+      mode = 'orbit';
+      panAnchor = null;
+      idleSince = performance.now();
+      canvas.style.cursor = 'grab';
+    }
     if (e && canvas.hasPointerCapture?.(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
   };
   canvas.addEventListener('pointerup', endDrag);
   canvas.addEventListener('pointercancel', endDrag);
+
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
-    cam.distance = Math.max(2.6, Math.min(9, cam.distance + e.deltaY * 0.0016));
-    idleSince = performance.now();
+    const [x, y] = local(e);
+    zoomAt(x, y, 1 + Math.max(-0.4, Math.min(0.4, e.deltaY * 0.0016)));
   }, { passive: false });
+
+  /* double-click returns to the view the section opened with */
+  canvas.addEventListener('dblclick', () => {
+    cam.yaw = opts.yaw ?? -0.62;
+    cam.pitch = opts.pitch ?? 0.42;
+    cam.distance = opts.distance ?? 5.3;
+    cam.target = [0, opts.targetY ?? 0.45, 0];
+    idleSince = performance.now();
+  });
 
   canvas.style.cursor = 'grab';
   resize();
@@ -196,6 +272,11 @@ export function createScene(canvas, opts = {}) {
   return {
     cam,
     project,
+    /* how many screen pixels one world unit spans at the target depth: the scale bar and
+       anything else that has to know the current magnification reads it from here */
+    get pixelsPerUnit() {
+      return (cam.fov * Math.min(w * 1.0, h * 2.55)) / cam.distance;
+    },
     unprojectToPlane,
     clear,
     line,
@@ -209,6 +290,15 @@ export function createScene(canvas, opts = {}) {
       cam.yaw = opts.yaw ?? -0.62;
       cam.pitch = opts.pitch ?? 0.42;
       cam.distance = opts.distance ?? 5.3;
+      cam.target = [0, opts.targetY ?? 0.45, 0];
+      idleSince = performance.now();
+    },
+    setView(v) {
+      if (v.yaw != null) cam.yaw = v.yaw;
+      if (v.pitch != null) cam.pitch = v.pitch;
+      if (v.distance != null) cam.distance = v.distance;
+      if (v.targetY != null) cam.target = [cam.target[0], v.targetY, cam.target[2]];
+      idleSince = performance.now();
     },
     stop() { if (frame) cancelAnimationFrame(frame); }
   };

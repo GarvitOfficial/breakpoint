@@ -253,6 +253,37 @@ export function drawPlate(scene, canvas, cfg = {}) {
     ctx.stroke();
   }
 
+  /* ── scale bar ─────────────────────────────────────────────────────── */
+  if (cfg.scaleBar !== false) {
+    const ppu = scene.pixelsPerUnit;
+    const mmPerUnit = cfg.mmPerUnit ?? 30;      // a 90 mm plate across 3 world units
+    const pxPerMm = ppu / mmPerUnit;
+    const choices = [1, 2, 5, 10, 20, 50];
+    let mm = choices[0];
+    for (const c of choices) {
+      if (c * pxPerMm >= 54 && c * pxPerMm <= 150) { mm = c; break; }
+      mm = c;
+    }
+    const len = mm * pxPerMm;
+    /* bottom right: the cell readout opens over the bottom left */
+    const x0 = w - len - 22;
+    const y0 = h - 22;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(24,32,40,.42)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0 - 4); ctx.lineTo(x0, y0 + 4);
+    ctx.moveTo(x0, y0); ctx.lineTo(x0 + len, y0);
+    ctx.moveTo(x0 + len, y0 - 4); ctx.lineTo(x0 + len, y0 + 4);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(24,32,40,.62)';
+    ctx.font = '10px ui-monospace, Menlo, monospace';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(`${mm} mm`, x0 + len, y0 - 7);
+    ctx.restore();
+  }
+
   /* ── labels ────────────────────────────────────────────────────────── */
   if (cfg.showZoneLabels !== false) {
     const zs = sim.ZONES;
@@ -261,7 +292,8 @@ export function drawPlate(scene, canvas, cfg = {}) {
       /* on the riser of its own step, like a label printed on the side of the agar */
       scene.label(`${zs[z]}×`, [xMid, zoneTop(z) * 0.42, D / 2 + 0.015], '#5b6470', '10px ui-monospace, Menlo, monospace');
     }
-    if (cfg.showAxisTitle !== false) {
+    /* a title under a plate this small lands on top of the terraces */
+    if (cfg.showAxisTitle !== false && w > 520) {
       scene.label(cfg.axisTitle ?? 'antibiotic concentration, × wild-type MIC',
         [-W / 2 + 0.02, -0.02, D / 2 + 0.42],
         '#8b929b', '10.5px -apple-system, system-ui, sans-serif', 'left');

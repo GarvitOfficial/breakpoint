@@ -34,6 +34,7 @@ export function createDish3D(canvas, opts = {}) {
   let raf = null;
   let last = performance.now();
   let onSeed = null;
+  let onPick = null;
   let visible = true;
   let lastKey = '';
 
@@ -86,7 +87,9 @@ export function createDish3D(canvas, opts = {}) {
       flat,
       colH: 0.74,
       floorY: -0.46,
-      showAxisTitle: false
+      showAxisTitle: false,
+      scaleBar: opts.scaleBar !== false,
+      showZoneLabels: opts.showZoneLabels !== false
     });
 
     if (opts.onFrame) opts.onFrame({ index: idx, day: sim.times[idx] / 24, done: !playing });
@@ -104,18 +107,22 @@ export function createDish3D(canvas, opts = {}) {
   canvas.addEventListener('pointerup', (e) => {
     const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
     if (moved > 6 || performance.now() - downT > 700) return;
-    if (!sim || !onSeed) return;
+    if (!sim) return;
     const rect = canvas.getBoundingClientRect();
     const hit = scene.unprojectToPlane(e.clientX - rect.left, e.clientY - rect.top, 0);
     if (!hit) return;
     const u = (hit[0] / W + 0.5) * sim.COLS;
     const v = (hit[2] / D + 0.5) * sim.ROWS;
     if (u < 0 || v < 0 || u > sim.COLS || v > sim.ROWS) return;
-    onSeed({
-      col: Math.min(sim.COLS - 1, Math.floor(u)),
-      row: Math.min(sim.ROWS - 1, Math.floor(v)),
-      tH: sim.times[Math.floor(frame)]
-    });
+    const col = Math.min(sim.COLS - 1, Math.floor(u));
+    const row = Math.min(sim.ROWS - 1, Math.floor(v));
+    /* a plain click reads the cell; shift-click (or the card's button) writes to it, so
+       the same gesture can inspect without the plate changing under the reader */
+    if (e.shiftKey && onSeed) {
+      onSeed({ col, row, tH: sim.times[Math.floor(frame)] });
+    } else if (onPick) {
+      onPick({ col, row });
+    }
   });
 
   if ('IntersectionObserver' in window) {
@@ -140,6 +147,8 @@ export function createDish3D(canvas, opts = {}) {
     setFrame,
     replay() { frame = 0; playing = true; last = performance.now(); lastKey = ''; },
     onSeed(cb) { onSeed = cb; },
+    onPick(cb) { onPick = cb; },
+    setView: (v) => { scene.setView(v); lastKey = ''; },
     resetView: () => { scene.resetView(); lastKey = ''; },
     get frameIndex() { return Math.floor(frame); },
     stop() { if (raf) cancelAnimationFrame(raf); }

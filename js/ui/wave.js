@@ -207,6 +207,7 @@ export function createWave(canvas, opts = {}) {
     setResult,
     scene,
     resetView: () => scene.resetView(),
+    setView: (v) => scene.setView(v),
     setHeightScale(v) { heightScale = v; },
     scene
   };
