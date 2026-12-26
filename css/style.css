@@ -1474,3 +1474,16 @@ h1, .stage-pack h1 { font-size: clamp(38px, 5vw, var(--t-h1)); }
 @media (min-width: 901px) {
   #diveDish { max-height: 86vh !important; }
 }
+
+/* ── the dive captions carry the argument ────────────────────────────────────
+   They were 12.5 px at 66 percent opacity in a 209 px column, which made the text
+   that explains the model the hardest thing on the page to read. The cell stage got
+   this treatment first; every stage gets it now. */
+.dive-stage .dive-caption p {
+  font-size: 13.5px; line-height: 1.5; max-width: none;
+  color: rgba(246, 243, 234, .82);
+}
+.dive-stage .dive-caption { max-width: 64ch; }
+@media (max-width: 900px) {
+  .dive-stage .dive-caption p { font-size: 13px; line-height: 1.48; }
+}
