@@ -518,7 +518,10 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 .stat-src { display: block; margin-top: 3px; font-size: 10px; color: var(--faint); letter-spacing: .02em; }
 
 /* ── the dive ─────────────────────────────────────────────────────────── */
-.dive { position: relative; height: 380vh; }
+/* the sticky is 100vh minus the masthead but it sticks at top 0, so once the masthead
+   scrolls away 69px of page background showed under the dive at every desktop size,
+   including 1920x1080. The section carries the dive ground so the band is never light. */
+.dive { position: relative; height: 380vh; background: #0a0f14; }
 .dive-sticky { position: sticky; top: 0; height: calc(100svh - var(--masthead-h, 69px)); overflow: hidden; background: #0a0f14; }
 .dive-stage {
   position: absolute; inset: 0; display: grid; place-items: center;
@@ -1155,3 +1158,16 @@ h1, .stage-pack h1 { font-size: clamp(38px, 5vw, var(--t-h1)); }
 .model-block { min-width: 0; }
 .eq { max-width: 100%; overflow-x: auto; }
 .eq-math { max-width: 100%; }
+
+/* a formula that needs a sideways swipe is the complaint the page started with: the long
+   equations are set as two lines on a phone instead of one scrolling line */
+.eq-narrow { display: none; }
+@media (max-width: 720px) {
+  .eq-wide { display: none; }
+  .eq-narrow { display: block; }
+  .eq-wide.eq-fit { display: block; }
+  .eq-wide.eq-fit .eq-math { font-size: 12.5px; }
+  .eq-math { font-size: 14px; }
+  .eq-narrow .eq-math { font-size: 13px; }
+  .eq-narrow .eq-math + .eq-math { margin-top: 2px; }
+}
