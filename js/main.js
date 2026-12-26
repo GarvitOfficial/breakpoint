@@ -40,7 +40,7 @@ const PRESETS = [
   },
   {
     id: 'halfdose',
-    label: 'Half dose',
+    label: 'Every other day',
     note: '250 mg every other day: enough to hold the wild type down, not enough to clear it.',
     cfg: { drugKey: 'ciprofloxacin', doseMg: 250, intervalH: 48, durationD: 7, adherence: 1, comboKey: 'none', inoculum: 1e7, plasmidSeed: 0, seed: 4242 }
   },
@@ -279,14 +279,18 @@ function syncHeroControls() {
   const drugSel = $('hcDrug');
   if (!drugSel) return;
   drugSel.value = state.drugKey;
+  /* the hero has to print the regimen that is actually set, including values the lab sliders
+     can reach but the hero's short lists do not offer: a dose of 40 mg used to be shown as
+     the first option, 250 mg, which told the reader the wrong course */
+  const withCurrent = (list, value) => (list.includes(value) ? list : list.concat([value]).sort((a, b) => a - b));
   const doseSel = $('hcDose');
-  doseSel.innerHTML = drug.doseOptions.map((d) => `<option value="${d}">${d} mg</option>`).join('');
-  doseSel.value = String(drug.doseOptions.includes(state.doseMg) ? state.doseMg : drug.doseOptions[0]);
+  doseSel.innerHTML = withCurrent(drug.doseOptions, state.doseMg).map((d) => `<option value="${d}">${d} mg</option>`).join('');
+  doseSel.value = String(state.doseMg);
   const intSel = $('hcInterval');
-  intSel.innerHTML = drug.intervalOptions.map((h) => `<option value="${h}">${h} h</option>`).join('');
-  intSel.value = String(drug.intervalOptions.includes(state.intervalH) ? state.intervalH : drug.intervalOptions[0]);
+  intSel.innerHTML = withCurrent(drug.intervalOptions, state.intervalH).map((h) => `<option value="${h}">${h} h</option>`).join('');
+  intSel.value = String(state.intervalH);
   const daySel = $('hcDays');
-  daySel.innerHTML = [2, 3, 5, 7, 10, 14].map((d) => `<option value="${d}">${d}</option>`).join('');
+  daySel.innerHTML = withCurrent([2, 3, 5, 7, 10, 14], state.durationD).map((d) => `<option value="${d}">${d}</option>`).join('');
   daySel.value = String(state.durationD);
 }
 
@@ -328,6 +332,10 @@ function computeAndRender(full = true) {
     horizonDays: SIM.horizonDays
   });
   playhead = 1;
+  /* the hero selects are the same state as the lab controls, so they are re-synced on every
+     compute: a dose or duration changed in the lab used to leave the hero printing the old
+     regimen, and only hero-to-lab propagated */
+  if (typeof syncHeroControls === 'function') syncHeroControls();
   /* the foil shows the doses this run actually gave */
   if (dive && result.schedule) dive.setTaken(result.schedule, Math.ceil(state.durationD * 24 / state.intervalH));
   scheduleSpatial();
@@ -1089,7 +1097,7 @@ function updateLandscapeNote() {
   const cell = landscape?.cells.find((x) => x.doseMg === cur.doseMg && x.intervalH === cur.intervalH);
   const note = $('landscapeNote');
   if (!cell) { note.textContent = ''; return; }
-  note.textContent = `At ${cur.doseMg} mg every ${cur.intervalH} h: ${cell.endState.label.toLowerCase()}, with ${(cell.finalRes * 100).toFixed(1)}% resistance at day 14.`;
+  note.textContent = `At ${cur.doseMg} mg every ${cur.intervalH} h, taken properly (100% adherence): ${cell.endState.label.toLowerCase()}, with ${(cell.finalRes * 100).toFixed(1)}% resistance at day 14.`;
 }
 
 function landscapeLegend() {
