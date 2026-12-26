@@ -1,0 +1,270 @@
+/**
+ * The plate as a solid object: an agar slab with thickness, sitting on a floor, lit
+ * from one side, with the colonies standing on it as columns of agar-lit geometry.
+ *
+ * Everything here is plain canvas 2D through the small perspective camera in
+ * scene3d.js: no library, no model files, no network. Each column is a box; the boxes
+ * are sorted back to front and shaded by face, by a single key light, and by how much
+ * their neighbours stand up around them (contact shadow). The plate can be flat, or a
+ * staircase of six drug concentrations, which is the same object the dive lands on.
+ */
+
+const CLASS_COLORS = [
+  [47, 126, 114],
+  [217, 164, 65],
+  [194, 90, 37],
+  [168, 50, 31]
+];
+const DRUG = [29, 111, 165];
+
+/* one key light, high and to the left: -x, +y, +z */
+const LIGHT = (() => {
+  const v = [-0.46, 0.80, 0.38];
+  const n = Math.hypot(v[0], v[1], v[2]);
+  return [v[0] / n, v[1] / n, v[2] / n];
+})();
+
+/* how much of the key light each face catches. The top is the reference. */
+const FACE_LIGHT = { top: 1.0, right: 0.80, front: 0.66, left: 0.58, back: 0.50, bottom: 0.30 };
+
+const FACE_ORDER = ['top', 'right', 'front', 'left', 'back', 'bottom'];
+
+function mix(a, b, t) {
+  return [
+    a[0] + (b[0] - a[0]) * t,
+    a[1] + (b[1] - a[1]) * t,
+    a[2] + (b[2] - a[2]) * t
+  ];
+}
+
+const rgb = (c) => `rgb(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])})`;
+
+function classOfMask(mask) {
+  return ((mask & 1) ? 1 : 0) + ((mask & 2) ? 1 : 0) + ((mask & 4) ? 1 : 0);
+}
+
+const FOG = [250, 248, 243];
+
+export function drawPlate(scene, canvas, cfg = {}) {
+  const sim = cfg.sim;
+  if (!sim || !sim.frames) return;
+  const f = sim.frames[cfg.idx];
+  if (!f) return;
+
+  const ctx = canvas.getContext('2d');
+  const { w, h } = scene.size;
+
+  const W = cfg.W ?? 3.0;
+  const D = cfg.D ?? 1.45;
+  const stair = !!cfg.stair;
+  const terraceH = cfg.terraceH ?? 0.085;
+  const colH = cfg.colH ?? 0.72;
+  const flat = !!cfg.flat;
+  const slabH = cfg.slabH ?? 0.14;
+  const floorY = cfg.floorY ?? -0.46;
+
+  const cols = sim.COLS;
+  const rows = sim.ROWS;
+  const cw = W / cols;
+  const ch = D / rows;
+  const zoneTop = (z) => (stair ? z * terraceH : 0);
+
+  /* ── the ground it sits on ─────────────────────────────────────────── */
+  ctx.clearRect(0, 0, w, h);
+  const bg = ctx.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, cfg.bgTop ?? '#fdfcf9');
+  bg.addColorStop(1, cfg.bgBot ?? '#e9e6df');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  /* a soft pool of light behind the plate, so the slab has somewhere to sit */
+  const centre = scene.project([0, 0, 0]);
+  if (centre) {
+    const pool = ctx.createRadialGradient(centre.x, centre.y - h * 0.04, 10, centre.x, centre.y, w * 0.62);
+    pool.addColorStop(0, 'rgba(255,255,255,.85)');
+    pool.addColorStop(0.55, 'rgba(255,255,255,.35)');
+    pool.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = pool;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  /* floor grid: a few receding lines, faint enough to read as depth and not as a grid */
+  if (cfg.floorGrid !== false) {
+    const gx = 1.1;
+    for (let i = -4; i <= 4; i++) {
+      scene.line([i * gx, floorY, -D * 1.6], [i * gx, floorY, D * 1.6], 'rgba(24,32,40,.028)', 1);
+    }
+    for (let i = -3; i <= 3; i++) {
+      scene.line([-W * 1.7, floorY, i * gx * 0.62], [W * 1.7, floorY, i * gx * 0.62], 'rgba(24,32,40,.022)', 1);
+    }
+  }
+
+  /* contact shadow: one soft pool under the plate, pushed away from the key light so
+     the slab reads as resting on the ground rather than pasted onto it */
+  const sOffX = 0.20;
+  const sOffZ = -0.14;
+  const sc = scene.project([sOffX, floorY + 0.003, sOffZ]);
+  const edge = scene.project([W / 2 + 0.22 + sOffX, floorY + 0.003, sOffZ]);
+  if (sc && edge) {
+    const R = Math.max(24, Math.abs(edge.x - sc.x) * 1.18);
+    const g = ctx.createRadialGradient(sc.x, sc.y, R * 0.08, sc.x, sc.y, R);
+    g.addColorStop(0, 'rgba(20,26,32,.20)');
+    g.addColorStop(0.5, 'rgba(20,26,32,.10)');
+    g.addColorStop(1, 'rgba(20,26,32,0)');
+    ctx.save();
+    ctx.translate(sc.x, sc.y);
+    ctx.scale(1, 0.55);
+    ctx.translate(-sc.x, -sc.y);
+    ctx.fillStyle = g;
+    ctx.fillRect(sc.x - R * 1.25, sc.y - R * 1.1, R * 2.5, R * 2.2);
+    ctx.restore();
+  }
+
+  /* ── geometry ──────────────────────────────────────────────────────── */
+  const quads = [];
+  const project = scene.project;
+
+  function pushBox(x0, x1, y0, y1, z0, z1, base, opts2 = {}) {
+    const p = [
+      project([x0, y0, z0]), project([x1, y0, z0]), project([x1, y0, z1]), project([x0, y0, z1]),
+      project([x0, y1, z0]), project([x1, y1, z0]), project([x1, y1, z1]), project([x0, y1, z1])
+    ];
+    if (p.some((q) => !q)) return;
+    const top = [4, 5, 6, 7];
+    const bottom = [0, 1, 2, 3];
+    const front = [3, 2, 6, 7];
+    const back = [0, 1, 5, 4];
+    const right = [1, 2, 6, 5];
+    const left = [0, 3, 7, 4];
+    const faces = { top, bottom, front, back, right, left };
+    for (const name of FACE_ORDER) {
+      if (opts2.skip && opts2.skip.includes(name)) continue;
+      const idxs = faces[name];
+      const pts = [p[idxs[0]], p[idxs[1]], p[idxs[2]], p[idxs[3]]];
+      const depth = (pts[0].z + pts[1].z + pts[2].z + pts[3].z) / 4;
+      quads.push({
+        pts,
+        depth,
+        fill: rgb(mix([0, 0, 0], base, FACE_LIGHT[name] * (opts2.light ?? 1)))
+      });
+    }
+  }
+
+  /* the agar: one box per drug band, so the staircase is a stepped prism */
+  for (let z = 0; z < sim.ZONES.length; z++) {
+    const x0 = -W / 2 + (z / sim.ZONES.length) * W;
+    const x1 = -W / 2 + ((z + 1) / sim.ZONES.length) * W;
+    const top = zoneTop(z);
+    /* the wash is strongest where the drug is: the agar itself carries the gradient */
+    const wash = Math.min(0.34, 0.070 * z);
+    const agar = mix([238, 234, 222], DRUG, wash);
+    pushBox(x0, x1, -slabH, top, -D / 2, D / 2, agar, { skip: ['bottom'] });
+  }
+
+  for (let z = 1; z < sim.ZONES.length; z++) {
+    const xb = -W / 2 + (z / sim.ZONES.length) * W;
+    scene.line([xb, zoneTop(z) + 0.002, -D / 2], [xb, zoneTop(z) + 0.002, D / 2],
+      'rgba(29,111,165,.20)', 1);
+  }
+
+  /* the colonies */
+  const maxH = flat ? 0.014 : colH;
+  const hOf = new Float32Array(cols * rows);
+  const hNormOf = new Float32Array(cols * rows);
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      const c = y * cols + x;
+      const dens = f.density[c] || 0;
+      const hNorm = Math.max(0, Math.min(1, (Math.log10(dens + 1) - 2) / 8));
+      hNormOf[c] = hNorm;
+      hOf[c] = hNorm <= 0.002 ? 0 : (flat ? 0.014 : 0.05 + hNorm * colH);
+    }
+  }
+
+  const inset = flat ? 0.30 : 0.10;
+  const hw = (cw / 2) * (1 - inset);
+  const hd = (ch / 2) * (1 - inset);
+
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      const c = y * cols + x;
+      const hh = hOf[c];
+      if (hh <= 0) continue;
+
+      const zone = sim.radial ? sim.cellZone[c] : sim.zoneOf[x];
+      const wx = -W / 2 + (x + 0.5) * cw;
+      const wz = -D / 2 + (y + 0.5) * ch;
+      const base0 = zoneTop(zone);
+      const conc = (sim.radial ? sim.cellConc[c] : sim.concOf[x]) || 0;
+      const drugT = Math.max(0, Math.min(0.5, conc / (sim.drug.mic0 * 24)));
+
+      /* how boxed in this column is by its neighbours: the contact shadow that makes
+         a colony sit on the agar instead of hovering over it */
+      let occ = 0;
+      let n = 0;
+      if (x > 0) { occ += hNormOf[c - 1]; n++; }
+      if (x < cols - 1) { occ += hNormOf[c + 1]; n++; }
+      if (y > 0) { occ += hNormOf[c - cols]; n++; }
+      if (y < rows - 1) { occ += hNormOf[c + cols]; n++; }
+      const ao = n ? 1 - 0.26 * (occ / n) : 1;
+
+      /* the key light falls off across the plate: brighter at the light's side */
+      const posLight = 1 + 0.13 * ((wx * LIGHT[0] + wz * LIGHT[2]) / 1.6);
+
+      const cls = CLASS_COLORS[classOfMask(f.dominant[c])];
+      const tinted = mix(cls, DRUG, drugT * 0.32);
+      /* height still carries the number: a taller colony is a denser one */
+      const heightLight = 0.62 + 0.38 * hNormOf[c];
+      const base = mix([0, 0, 0], tinted, heightLight * ao * posLight);
+
+      pushBox(wx - hw, wx + hw, base0, base0 + hh, wz - hd, wz + hd, base, {
+        skip: ['bottom']
+      });
+    }
+  }
+
+  /* depth of field, faked honestly: far geometry loses contrast toward the ground
+     colour instead of being blurred, which would cost a full-canvas filter per frame */
+  if (cfg.fog !== false) {
+    const near = 3.0;
+    const far = 5.6;
+    for (const q of quads) {
+      const t = Math.max(0, Math.min(0.42, (q.depth - near) / (far - near) * 0.42));
+      if (t <= 0.001) continue;
+      const m = q.fill.match(/rgb\((\d+),(\d+),(\d+)\)/);
+      if (!m) continue;
+      const c2 = mix([+m[1], +m[2], +m[3]], FOG, t);
+      q.fill = rgb(c2);
+    }
+  }
+
+  quads.sort((a, b) => b.depth - a.depth);
+  for (const q of quads) {
+    ctx.beginPath();
+    ctx.moveTo(q.pts[0].x, q.pts[0].y);
+    for (let i = 1; i < 4; i++) ctx.lineTo(q.pts[i].x, q.pts[i].y);
+    ctx.closePath();
+    ctx.fillStyle = q.fill;
+    ctx.fill();
+    /* a hairline on the same colour closes the seams painter's algorithm leaves
+       between neighbouring boxes */
+    ctx.strokeStyle = q.fill;
+    ctx.lineWidth = 0.6;
+    ctx.stroke();
+  }
+
+  /* ── labels ────────────────────────────────────────────────────────── */
+  if (cfg.showZoneLabels !== false) {
+    const zs = sim.ZONES;
+    for (let z = 0; z < zs.length; z++) {
+      const xMid = -W / 2 + ((z + 0.5) / zs.length) * W;
+      /* on the riser of its own step, like a label printed on the side of the agar */
+      scene.label(`${zs[z]}×`, [xMid, zoneTop(z) * 0.42, D / 2 + 0.015], '#5b6470', '10px ui-monospace, Menlo, monospace');
+    }
+    if (cfg.showAxisTitle !== false) {
+      scene.label(cfg.axisTitle ?? 'antibiotic concentration, × wild-type MIC',
+        [-W / 2 + 0.02, -0.02, D / 2 + 0.42],
+        '#8b929b', '10.5px -apple-system, system-ui, sans-serif', 'left');
+    }
+  }
+}

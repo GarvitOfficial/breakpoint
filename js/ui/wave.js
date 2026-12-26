@@ -8,7 +8,9 @@
 
 import { createScene } from './scene3d.js';
 
-const BIN_EDGES = [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+/* the reachable folds in this model run from 1x to 256x: a wider axis left two thirds
+   of the bins permanently empty and stretched the ridge into a curtain */
+const BIN_EDGES = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 
 const CLASS_RGB = [
   [47, 126, 114], // < 4x
@@ -37,10 +39,11 @@ const PAPER = [250, 249, 246];
 export function createWave(canvas, opts = {}) {
   const dark = !!opts.dark;
   const scene = createScene(canvas, {
-    yaw: opts.yaw ?? -0.72,
-    pitch: opts.pitch ?? 0.46,
-    distance: opts.distance ?? 5.4,
-    autoSpin: opts.autoSpin ?? 0.05
+    yaw: opts.yaw ?? -0.62,
+    pitch: opts.pitch ?? 0.52,
+    distance: opts.distance ?? 6.1,
+    vy: opts.vy ?? 0.56,
+    autoSpin: opts.autoSpin ?? 0.04
   });
   const BG = opts.transparent ? 'transparent' : dark ? ['#0b1218', '#0a0f14'] : ['#fdfcfa', '#f3f1ec'];
   const COMPACT = !!opts.compactLabels;
@@ -91,12 +94,25 @@ export function createWave(canvas, opts = {}) {
       }
       out.push({ t: r.series.timeH[idx] / 24, shares });
     }
+    /* a population's MIC is a distribution around the genotype's fold, not a spike on it:
+       one pass of [0.25, 0.5, 0.25] turns the single occupied bin into a ridge with sides */
+    for (let pass = 0; pass < 2; pass++) {
+      for (const row of out) {
+        const src = row.shares.slice();
+        for (let b = 0; b < src.length; b++) {
+          const l = src[b - 1] ?? 0;
+          const rr = src[b + 1] ?? 0;
+          row.shares[b] = l * 0.25 + src[b] * 0.5 + rr * 0.25;
+        }
+      }
+    }
     return out;
   }
 
   const X = (bin) => X_MIN + (bin / (BIN_EDGES.length - 1)) * (X_MAX - X_MIN);
   const Z = (i) => Z_MIN + (i / (TIME_SAMPLES - 1)) * (Z_MAX - Z_MIN);
-  const Y = (v) => Math.pow(Math.max(v, 0), 0.55) * 1.15 * heightScale;
+  /* linear: a half-height surface is half the population, and the mid tick says so */
+  const Y = (v) => Math.max(0, v) * 1.15 * heightScale;
 
   function render() {
     raf = requestAnimationFrame(render);
@@ -118,19 +134,20 @@ export function createWave(canvas, opts = {}) {
     scene.line([X_MIN, 0, Z_MIN], [X_MIN, 1.15, Z_MIN], AXIS, 1.2);
 
     // axis labels
-    const folds = [1, 4, 16, 64, 256, 1024];
+    const folds = [1, 4, 16, 64, 256];
     folds.forEach((f) => {
       const b = BIN_EDGES.indexOf(Math.log2(f));
       if (b >= 0) scene.label(`${f}×`, [X(b), -0.02, Z_MAX + 0.12], TICK, '10px ui-monospace, Menlo, monospace');
     });
-    if (!COMPACT) scene.label('MIC, fold change', [X_MAX + 0.06, -0.02, Z_MAX + 0.02], LABEL, '10.5px -apple-system, system-ui, sans-serif', 'left');
+    if (!COMPACT) scene.label('MIC, fold change', [X_MAX + 0.10, -0.02, Z_MAX + 0.10], LABEL, '10.5px -apple-system, system-ui, sans-serif', 'left');
     for (let d = 0; d <= 14; d += 2) {
       const i = Math.round((d / 14) * (TIME_SAMPLES - 1));
       scene.label(`d${d}`, [X_MIN - 0.12, 0, Z(i)], '#6c7480', '10px ui-monospace, Menlo, monospace', 'right');
     }
-    if (!COMPACT) scene.label('time', [X_MIN - 0.02, 0, Z_MIN - 0.1], LABEL, '10.5px -apple-system, system-ui, sans-serif', 'left');
+    if (!COMPACT) scene.label('time', [X_MIN - 0.14, 0, Z_MIN - 0.12], LABEL, '10.5px -apple-system, system-ui, sans-serif', 'right');
     scene.label('100%', [X_MIN - 0.06, 1.15, Z_MIN], TICK, '10px ui-monospace, Menlo, monospace', 'right');
-    if (!COMPACT) scene.label('share', [X_MIN - 0.06, 0.58, Z_MIN], LABEL, '10.5px -apple-system, system-ui, sans-serif', 'right');
+    scene.label('50%', [X_MIN - 0.06, 0.575, Z_MIN], TICK, '10px ui-monospace, Menlo, monospace', 'right');
+    if (!COMPACT) scene.label('share of population', [X_MIN - 0.06, 0.86, Z_MIN], LABEL, '10.5px -apple-system, system-ui, sans-serif', 'right');
 
     // surface quads
     const quads = [];
@@ -154,14 +171,8 @@ export function createWave(canvas, opts = {}) {
         const fog = Math.max(0, Math.min(0.62, (depth - 2.9) / 3.6));
         const shade = 0.82 + 0.18 * Math.min(1, peak * 1.6);
         const col = mix(mix(base, [255, 255, 255], dark ? 0.05 + 0.15 * shade : 1 - shade), FOG, fog);
-        const alpha = Math.min(0.97, (dark ? 0.5 : 0.32) + peak * 2.2);
-        quads.push({
-          pts,
-          depth,
-          fill: `rgba(${col[0]},${col[1]},${col[2]},${alpha.toFixed(3)})`,
-          stroke: `rgba(255,255,255,${(dark ? 0.1 : 0.16) + peak * 0.45})`,
-          strokeWidth: 0.55
-        });
+        const fill = `rgb(${col[0]},${col[1]},${col[2]})`;
+        quads.push({ pts, depth, fill, stroke: fill, strokeWidth: 0.6 });
       }
     }
     scene.quads(quads);

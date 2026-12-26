@@ -50,9 +50,11 @@ export function createScene(canvas, opts = {}) {
     const x1 = cy * x + sy * z;
     const z1 = -sy * x + cy * z;
     const y1 = cp * y - sp * z1;
-    /* +z must be nearer than -z, and a point above the plate must project higher:
-       with the camera target below the plate, the +cp sign put the eye underneath it. */
-    const z2 = sp * y - cp * z1;
+    /* depth of a point from an eye that sits above the target and looks down:
+       d - sin(pitch)*y - cos(pitch)*z. The y term is negative because a point higher up
+       is nearer the eye, and getting that sign wrong makes the painter's algorithm put
+       the underside of every box in front of its top. */
+    const z2 = -sp * y - cp * z1;
     const zc = z2 + cam.distance;
     if (zc < 0.15) return null;
     const f = (cam.fov * Math.min(w * 1.0, h * 2.55)) / zc;
@@ -72,9 +74,10 @@ export function createScene(canvas, opts = {}) {
     const a = (sx - w / 2) / f;
     const b = (h * cam.vy - sy) / f;
 
+    /* the inverse of the rotation above, which is its own transpose */
     const inv = (vx, vy, vz) => {
-      const y1 = cp * vy + sp * vz;
-      const z1 = -sp * vy + cp * vz;
+      const y1 = cp * vy - sp * vz;
+      const z1 = -sp * vy - cp * vz;
       const x0 = cy * vx - syw * z1;
       const z0 = syw * vx + cy * z1;
       return [x0 + cam.target[0], y1 + cam.target[1], z0 + cam.target[2]];
