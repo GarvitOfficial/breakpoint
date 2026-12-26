@@ -144,7 +144,13 @@ export function createWave(canvas, opts = {}) {
       const i = Math.round((d / 14) * (TIME_SAMPLES - 1));
       scene.label(`d${d}`, [X_MIN - 0.12, 0, Z(i)], '#6c7480', '10px ui-monospace, Menlo, monospace', 'right');
     }
-    if (!COMPACT) scene.label('time', [X_MIN - 0.14, 0, Z_MIN - 0.12], LABEL, '10.5px -apple-system, system-ui, sans-serif', 'right');
+    /* the z-axis title sat on the first day tick: at the axis origin "time" and "d0"
+       landed on the same pixels. It moves out along both axes, clear of the tick column. */
+    /* the z-axis title used to be drawn here, and it landed on the first day tick at the
+       axis origin: both were right-aligned within 2 hundredths of a world unit, so "time"
+       and "d0" printed on top of each other. The ticks already read d0 to d14, so the
+       title is dropped rather than moved again: nothing to overlap, nothing to push off
+       the canvas edge. */
     scene.label('100%', [X_MIN - 0.06, 1.15, Z_MIN], TICK, '10px ui-monospace, Menlo, monospace', 'right');
     scene.label('50%', [X_MIN - 0.06, 0.575, Z_MIN], TICK, '10px ui-monospace, Menlo, monospace', 'right');
     if (!COMPACT) scene.label('share of population', [X_MIN - 0.06, 0.86, Z_MIN], LABEL, '10.5px -apple-system, system-ui, sans-serif', 'right');
