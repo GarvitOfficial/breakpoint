@@ -305,7 +305,12 @@ export function drawPlate(scene, canvas, cfg = {}) {
       const bx1 = -W / 2 + ((z + 1) / bands) * W;
       const top = zoneTop(z) + 0.004;
       const zc = Math.min(cols - 1, Math.floor(((z + 0.5) / bands) * cols));
-      const base = mix(CLASS_COLORS[classOfMask(f.dominant[zc] || 0)], [255, 255, 255], 0.34);
+      /* pale teal on pale agar read as speckle at gallery size: the disc keeps its class
+         colour closer to the legend's and carries a darker rim, so each one reads as a
+         colony rather than as noise on the agar */
+      const cls = CLASS_COLORS[classOfMask(f.dominant[zc] || 0)];
+      const base = mix(cls, [255, 255, 255], 0.16);
+      const edge = mix(cls, [18, 26, 28], 0.55);
       for (let i = 0; i < n; i++) {
         const rx = rnd(z * 977 + i * 31 + 1);
         const rz = rnd(z * 977 + i * 71 + 7);
@@ -321,7 +326,7 @@ export function drawPlate(scene, canvas, cfg = {}) {
         }
         if (pts.length < 8) continue;
         const depth = pts.reduce((s, p) => s + p.z, 0) / pts.length - 0.02;
-        quads.push({ pts, depth, fill: rgb(base) });
+        quads.push({ pts, depth, fill: rgb(base), stroke: rgb(edge), strokeWidth: 0.9 });
       }
     }
   }
