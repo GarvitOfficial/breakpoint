@@ -82,7 +82,7 @@ export function createDive(opts = {}) {
       const { x, y } = blisterPos(i);
       const isTaken = taken[i];
       parts.push(`<g class="blister ${isTaken ? 'is-taken' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="${DAY_NAMES[Math.floor(i / COLS)]} ${DOSE_NAMES[i % COLS]} ${isTaken ? 'taken' : 'still in the pack'}">
-        <circle cx="${x}" cy="${y}" r="24" fill="transparent" stroke="none"/>
+        <rect class="blister-hit" x="${x - DX / 2}" y="${y - DY / 2}" width="${DX}" height="${DY}" fill="transparent" stroke="none"/>
         <circle cx="${x}" cy="${y}" r="30" fill="url(#dome2)" stroke="#cbc6ba" stroke-width="1.4"/>
         ${isTaken
           ? `<circle cx="${x}" cy="${y}" r="20" fill="url(#hole)"/>
@@ -186,7 +186,10 @@ export function createDive(opts = {}) {
     const top = section.offsetTop;
     const span = Math.max(1, section.offsetHeight - vh);
     const p = Math.min(1, Math.max(0, (window.scrollY - top) / span));
-    const s = p * (stages.length - 1);
+    /* the last level used to need p to reach exactly 1, so the cell was never on screen
+       for a scrollable span. The mapping reaches the final stage at about 0.87 and holds
+       it to the end: pack, plate, colony, cell each get a stretch of their own. */
+    const s = Math.min(stages.length - 1, p * (stages.length - 1 + 0.45));
 
     /* Only one level is legible at a time: each stage holds across its own span and the
        handover happens in the first 30% of the next. The old curve had two stages at
@@ -242,10 +245,6 @@ export function createDive(opts = {}) {
         /* on the pack the caption band already names the object and gives its scale, so the
            ladder stays out of the way until there is a descent to navigate */
         rail.classList.toggle('is-idle', idx === 0);
-      /* the orientation line only belongs on the first two levels: the deep stages carry
-         their own captions in the same band */
-      const hint = section.querySelector('.dive-scroll-hint');
-      if (hint) hint.style.opacity = idx === 1 ? '1' : '0';
       }
     }
 
