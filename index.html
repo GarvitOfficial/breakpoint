@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Trough: an antibiotic resistance evolution lab</title>
+<meta name="description" content="Design an antibiotic course and watch a bacterial population evolve resistance in real time. A pharmacokinetic-pharmacodynamic model of in-host evolution, with every parameter cited." />
+<meta name="theme-color" content="#faf9f6" />
+<meta property="og:title" content="Trough: an antibiotic resistance evolution lab" />
+<meta property="og:description" content="Choose a drug, a dose and an interval. Watch selection do the rest. An in-host model of antibiotic resistance built on published pharmacokinetics and population genetics." />
+<meta property="og:type" content="website" />
+<meta property="og:image" content="assets/og.png" />
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<div class="boot" id="boot" aria-hidden="true">
+  <div class="boot-inner">
+    <div class="boot-mark">
+      <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">
+        <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-width="2"/>
+        <circle cx="17" cy="19" r="2.6" fill="currentColor"/>
+        <circle cx="29" cy="16" r="2.1" fill="currentColor"/>
+        <circle cx="22" cy="29" r="2.4" fill="currentColor"/>
+        <circle cx="31" cy="28" r="1.9" fill="currentColor"/>
+        <circle cx="14" cy="30" r="1.5" fill="currentColor"/>
+      </svg>
+    </div>
+    <ul class="boot-steps" id="bootSteps">
+      <li data-step="0">Inoculating 10<sup>7</sup> colony-forming units</li>
+      <li data-step="1">Loading one-compartment pharmacokinetics</li>
+      <li data-step="2">Solving eight coupled genotypes</li>
+      <li data-step="3">Mapping the treatment landscape</li>
+    </ul>
+    <div class="boot-bar"><span id="bootBar"></span></div>
+  </div>
+</div>
+
+<header class="masthead">
+  <a class="brand" href="#top" aria-label="Trough home">
+    <svg class="brand-mark" viewBox="0 0 48 48" width="30" height="30" aria-hidden="true">
+      <circle cx="24" cy="24" r="19" fill="none" stroke="currentColor" stroke-width="2.4"/>
+      <path d="M24 5v38" stroke="currentColor" stroke-width="1" opacity=".25"/>
+      <circle cx="17" cy="19" r="3.1" fill="currentColor"/>
+      <circle cx="29" cy="16" r="2.3" fill="currentColor" opacity=".55"/>
+      <circle cx="21" cy="30" r="2.7" fill="currentColor" opacity=".8"/>
+      <circle cx="31" cy="27" r="2" fill="currentColor" opacity=".4"/>
+    </svg>
+    <span class="brand-text"><strong>Trough</strong><em>antibiotic selection lab</em></span>
+  </a>
+  <nav class="nav">
+    <a href="#lab">Lab</a>
+    <a href="#mechanism">Mechanism</a>
+    <a href="#model">Model</a>
+    <a href="#sources">Sources</a>
+  </nav>
+  <a class="btn btn-quiet" href="#lab">Open the lab</a>
+</header>
+
+<main>
+
+<!-- ───────────────────────────────── hero: the pack, then the dive ───────────────────────────────── -->
+<section class="dive" id="top">
+  <div class="dive-sticky">
+
+    <!-- level 0: the pack -->
+    <div class="dive-stage stage-pack" data-stage="0" data-label="A course of antibiotics" data-unit="10 cm">
+      <div class="hero-copy">
+        <p class="eyebrow">BioDiscovery 2026 · computational biology</p>
+        <h1>Your last course<br />of antibiotics.</h1>
+        <p class="lede">
+          Fifteen capsules. Five days. Three a day. The pills you leave in the foil are not what
+          makes bacteria resistant. The troughs between the doses you did take are.
+        </p>
+        <div class="hero-actions">
+          <button class="btn btn-solid" id="packRun">Run what is left</button>
+          <a class="btn btn-line" href="#lab">Open the lab</a>
+        </div>
+        <p class="hero-hint-inline" id="packHint">press a blister to take a dose</p>
+        <p class="hero-stat">1.27 million deaths a year are attributable to resistant infections <span>GRAM study, <em>The Lancet</em>, 2022</span></p>
+      </div>
+      <div class="pack-wrap">
+        <svg id="pack" viewBox="0 0 560 420" role="img" aria-label="A blister pack of fifteen antibiotic capsules"></svg>
+        <div class="pack-readout">
+          <span class="pack-count" id="packCount">15 of 15 left</span>
+          <span class="pack-derived" id="packDerived">5 days · 100% adherence</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- level 1: the dish -->
+    <div class="dive-stage stage-dish" data-stage="1" data-label="The dish" data-unit="1 mm">
+      <canvas id="diveDish" height="700"></canvas>
+      <div class="dive-caption">
+        <p><strong>The drug from those capsules, spread across a dish.</strong></p>
+        <p>Strongest at the centre, falling to nothing at the rim. The colonies stop where the concentration stops them, and the ones that do not stop are the ones that matter.</p>
+      </div>
+    </div>
+
+    <!-- level 2: the cell -->
+    <div class="dive-stage stage-cell" data-stage="2" data-label="One bacterium" data-unit="1 µm">
+      <svg viewBox="0 0 900 640" role="img" aria-label="Cross section through the membrane of a single bacterium: an efflux pump embedded in the bilayer, amoxicillin outside, and a penicillin-binding protein cross-linking the cell wall">
+        <defs>
+          <linearGradient id="cyto" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#e7f1ec"/><stop offset="1" stop-color="#d2e4dc"/>
+          </linearGradient>
+          <linearGradient id="exo" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#faf8f2"/><stop offset="1" stop-color="#f2efe6"/>
+          </linearGradient>
+          <linearGradient id="pumpg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#d9a441"/><stop offset="1" stop-color="#b06c14"/>
+          </linearGradient>
+          <g id="lipid">
+            <path d="M-3.4 7 L-6.2 25 M3.4 7 L6.2 25" stroke="#a9c3ba" stroke-width="2.4" stroke-linecap="round"/>
+            <circle r="8" fill="#cfe3da" stroke="#2f7e72" stroke-width="2.2"/>
+          </g>
+          <g id="drug">
+            <path d="M0 -9 L8 -4.5 L8 4.5 L0 9 L-8 4.5 L-8 -4.5 Z" fill="#1d6fa5" opacity=".9"/>
+            <circle cx="0" cy="0" r="2.6" fill="#eaf3ef"/>
+            <circle cx="8" cy="-4.5" r="2.2" fill="#4f9ecb"/>
+            <circle cx="-8" cy="4.5" r="2.2" fill="#4f9ecb"/>
+          </g>
+          <marker id="arrowUp" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M0 1 L9 5 L0 9 Z" fill="#1d6fa5"/>
+          </marker>
+        </defs>
+
+        <!-- outside and inside -->
+        <rect x="0" y="0" width="900" height="362" fill="url(#exo)"/>
+        <rect x="0" y="362" width="900" height="278" fill="url(#cyto)"/>
+        <line x1="0" y1="362" x2="900" y2="362" stroke="#e2ddd0" stroke-width="1"/>
+
+        <!-- membrane bilayer -->
+        <g><use href="#lipid" x="44" y="332"/><use href="#lipid" x="68" y="332"/><use href="#lipid" x="92" y="332"/><use href="#lipid" x="116" y="332"/><use href="#lipid" x="140" y="332"/><use href="#lipid" x="164" y="332"/><use href="#lipid" x="188" y="332"/><use href="#lipid" x="212" y="332"/><use href="#lipid" x="236" y="332"/><use href="#lipid" x="260" y="332"/><use href="#lipid" x="284" y="332"/><use href="#lipid" x="308" y="332"/><use href="#lipid" x="332" y="332"/><use href="#lipid" x="356" y="332"/><use href="#lipid" x="380" y="332"/><use href="#lipid" x="404" y="332"/><use href="#lipid" x="428" y="332"/><use href="#lipid" x="452" y="332"/><use href="#lipid" x="476" y="332"/><use href="#lipid" x="500" y="332"/><use href="#lipid" x="524" y="332"/><use href="#lipid" x="716" y="332"/><use href="#lipid" x="740" y="332"/><use href="#lipid" x="764" y="332"/><use href="#lipid" x="788" y="332"/><use href="#lipid" x="812" y="332"/><use href="#lipid" x="836" y="332"/><use href="#lipid" x="860" y="332"/></g>
+        <g><use href="#lipid" x="44" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="68" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="92" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="116" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="140" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="164" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="188" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="212" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="236" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="260" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="284" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="308" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="332" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="356" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="380" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="404" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="428" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="452" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="476" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="500" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="524" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="716" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="740" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="764" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="788" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="812" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="836" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="860" y="392" transform="translate(0 724) scale(1 -1)"/></g>
+
+        <!-- the pump: three lobes crossing the bilayer, a channel up the middle -->
+        <g>
+          <path d="M564 430 L564 300 Q560 268 590 258 L618 250 L618 430 Z" fill="url(#pumpg)" opacity=".95"/>
+          <path d="M696 430 L696 300 Q700 268 670 258 L642 250 L642 430 Z" fill="url(#pumpg)" opacity=".95"/>
+          <path d="M618 430 L618 250 L642 250 L642 430 Z" fill="#c98a2a" opacity=".35"/>
+          <path d="M630 424 L630 276" stroke="#fdf8ec" stroke-width="10" stroke-linecap="round" opacity=".85"/>
+          <path d="M630 402 L630 292" stroke="#1d6fa5" stroke-width="3.4" stroke-linecap="round" marker-end="url(#arrowUp)" opacity=".9"/>
+          <ellipse cx="630" cy="252" rx="46" ry="12" fill="#8a5c12" opacity=".25"/>
+          <text x="546" y="300" class="lbl-b" text-anchor="end" fill="#8a5c12">efflux pump</text>
+          <path d="M550 296 L570 286" stroke="#8a5c12" stroke-width="1.2" opacity=".7"/>
+          <text x="630" y="482" class="lbl" text-anchor="middle">a proton comes in, the drug goes out</text>
+        </g>
+
+        <!-- drug molecules outside, some being drawn into the vestibule -->
+        <g><use href="#drug" x="430" y="214" transform="rotate(-12 430 214)"/><use href="#drug" x="492" y="176" transform="rotate(18 492 176)"/><use href="#drug" x="556" y="150" transform="rotate(-6 556 150)"/><use href="#drug" x="610" y="196" transform="rotate(24 610 196)"/><use href="#drug" x="352" y="176" transform="rotate(8 352 176)"/><use href="#drug" x="700" y="168" transform="rotate(-20 700 168)"/><use href="#drug" x="764" y="214" transform="rotate(14 764 214)"/><use href="#drug" x="452" y="268" transform="rotate(-4 452 268)"/></g>
+        <path d="M600 214 Q622 240 626 258" stroke="#1d6fa5" stroke-width="2" fill="none" opacity=".45" stroke-dasharray="5 5"/>
+        <text x="742" y="126" class="lbl" text-anchor="middle">amoxicillin, outside the cell</text>
+
+        <!-- what the drug would otherwise hit: gyrase clamped on DNA -->
+        <g transform="translate(320 528)">
+          <path d="M-150 -14 C-110 -46 -60 18 -20 -14 C20 -46 60 18 100 -14" stroke="#7c9fb5" stroke-width="5" fill="none" opacity=".9"/>
+          <path d="M-150 16 C-110 -16 -60 48 -20 16 C20 -16 60 48 100 16" stroke="#7c9fb5" stroke-width="5" fill="none" opacity=".9"/>
+          <circle cx="-34" cy="0" r="26" fill="#2f7e72" opacity=".92"/>
+          <circle cx="-34" cy="0" r="12" fill="#e7f1ec"/>
+          <circle cx="34" cy="0" r="26" fill="#2f7e72" opacity=".92"/>
+          <circle cx="34" cy="0" r="12" fill="#e7f1ec"/>
+          <use href="#drug" x="34" y="-46"/>
+          <text x="0" y="-96" class="lbl-b" text-anchor="middle">drug target</text>
+          <text x="0" y="-74" class="lbl" text-anchor="middle">penicillin-binding protein, cross-linking the wall</text>
+        </g>
+
+        <!-- membrane callout -->
+        <path d="M74 392 L58 486 L126 486" stroke="#8a8676" stroke-width="1.2" fill="none" opacity=".7"/>
+        <text x="52" y="508" class="lbl" text-anchor="start">membrane bilayer</text>
+
+        <text x="450" y="576" class="lbl-b" text-anchor="middle" font-size="15">MIC ×4 the wild type</text>
+        <text x="450" y="598" class="lbl" text-anchor="middle">this is why it is still here</text>
+        <text x="450" y="626" class="lbl" text-anchor="middle">One cell from the edge of the colony. It pumps the drug back out faster than it comes in.</text>
+      </svg>
+    </div>
+
+    <div class="dive-hud">
+      <div class="dive-label" id="diveLabel">A course of antibiotics</div>
+      <div class="dive-scale"><span id="diveUnit">10 cm</span><span class="dive-scale-rule"></span></div>
+    </div>
+    <div class="dive-rail" id="diveRail"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────────────── dish ───────────────────────────────── -->
+<section class="dish-section" id="dishSection">
+  <div class="section-head">
+    <p class="eyebrow">The dish</p>
+    <h2>A staircase of antibiotic, and a population that has to climb it.</h2>
+    <p class="section-sub">
+      The plate is a spatial experiment, not a chart: a rectangular lawn of agar with the
+      drug concentration stepping up from zero to 256 times the wild-type MIC along its
+      length. Bacteria grow until they hit a step they cannot survive, a mutant appears at
+      that boundary, and the front climbs one terrace at a time. It uses the same genotypes,
+      MIC multipliers, fitness costs and mutation rate as the model above, solved on a
+      42 × 20 grid with local growth, conjugation and spread. Click anywhere on the plate to
+      drop a fully resistant colony there and watch what it does on the first step and on
+      the last.
+    </p>
+  </div>
+  <div class="dish3d-wrap">
+    <div class="dish3d-hud">
+      <div class="hud-block"><span class="hud-label">day</span><span class="hud-value" id="dishDay">0.0</span></div>
+      <div class="hud-block"><span class="hud-label">resistant</span><span class="hud-value" id="dishRes">0%</span></div>
+      <div class="hud-block"><span class="hud-label">front has reached</span><span class="hud-value" id="dishMic">0× MIC</span></div>
+      <div class="hud-actions">
+        <button class="btn btn-line btn-sm" id="dishSeedRim">Seed at 4×</button>
+        <button class="btn btn-line btn-sm" id="dishSeedCentre">Seed at 256×</button>
+        <button class="btn btn-line btn-sm" id="dishHeight">Show height</button>
+        <button class="btn btn-quiet btn-sm" id="dishReplay">Replay</button>
+        <button class="btn btn-quiet btn-sm" id="dishReset">Reset view</button>
+      </div>
+    </div>
+    <canvas id="dishCanvas" height="560"></canvas>
+    <div class="dish3d-loading" id="dishLoading" hidden><span>growing the colony…</span></div>
+    <div class="dish3d-foot">
+      <div class="legend">
+        <span><i class="sq" style="background:#2f7e72"></i>susceptible</span>
+        <span><i class="sq" style="background:#d9a441"></i>one mechanism</span>
+        <span><i class="sq" style="background:#c25a25"></i>two</span>
+        <span><i class="sq" style="background:#a8321f"></i>three</span>
+        <span><i class="sq" style="background:#1d6fa5"></i>drug present</span>
+      </div>
+      <p class="dish3d-note" id="dishNote"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────────────────────── lab ───────────────────────────────── -->
+<section class="lab" id="lab">
+  <div class="section-head">
+    <p class="eyebrow">The lab</p>
+    <h2>Set a course. Watch what the population does.</h2>
+    <p class="section-sub">
+      Every panel is the same run seen from a different angle: how many bacteria survive,
+      how much drug is on board, which genotypes are winning, and how far the population's
+      MIC has drifted. The course is solved with a 0.01 h step for the whole 14 days.
+    </p>
+  </div>
+
+  <div class="lab-grid">
+    <aside class="rail" id="rail">
+      <div class="rail-block">
+        <div class="rail-label">Preset</div>
+        <div class="presets" id="presets"></div>
+      </div>
+
+      <div class="rail-block">
+        <div class="rail-label">Drug</div>
+        <div class="segmented" id="drugSeg" role="radiogroup" aria-label="Antibiotic"></div>
+        <p class="rail-note" id="drugNote"></p>
+      </div>
+
+      <div class="rail-block">
+        <label class="rail-label" for="dose">Dose <output id="doseOut">500 mg</output></label>
+        <input type="range" id="dose" min="0" max="2000" step="10" value="500" />
+        <div class="rail-scale"><span>0</span><span>2 g</span></div>
+      </div>
+
+      <div class="rail-block">
+        <div class="rail-label">Interval</div>
+        <div class="segmented segmented-sm" id="intervalSeg" role="radiogroup" aria-label="Dosing interval"></div>
+      </div>
+
+      <div class="rail-block">
+        <label class="rail-label" for="duration">Course length <output id="durationOut">7 days</output></label>
+        <input type="range" id="duration" min="1" max="14" step="1" value="7" />
+        <div class="rail-scale"><span>1 day</span><span>14 days</span></div>
+      </div>
+
+      <div class="rail-block">
+        <label class="rail-label" for="adherence">Doses taken <output id="adherenceOut">100%</output></label>
+        <input type="range" id="adherence" min="0" max="100" step="5" value="100" />
+        <div class="rail-scale"><span>none</span><span>all</span></div>
+      </div>
+
+      <div class="rail-block">
+        <label class="switch" for="comboToggle">
+          <input type="checkbox" id="comboToggle" />
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+          <span class="switch-label">Add a second drug</span>
+        </label>
+        <div class="segmented segmented-sm combo" id="comboSeg" role="radiogroup" aria-label="Second drug" hidden></div>
+      </div>
+
+      <div class="rail-block">
+        <label class="rail-label" for="inoculum">Starting population</label>
+        <select id="inoculum" class="select">
+          <option value="100000">10⁵ CFU/mL</option>
+          <option value="1000000">10⁶ CFU/mL</option>
+          <option value="10000000" selected>10⁷ CFU/mL</option>
+          <option value="100000000">10⁸ CFU/mL</option>
+        </select>
+      </div>
+
+      <div class="rail-actions">
+        <button class="btn btn-solid btn-wide" id="playBtn">Run</button>
+        <button class="btn btn-line btn-wide" id="resetBtn">Reset</button>
+        <button class="btn btn-quiet btn-wide" id="shareBtn">Copy link to this run</button>
+        <button class="btn btn-quiet btn-wide" id="csvBtn">Download the run (CSV)</button>
+      </div>
+    </aside>
+
+    <div class="panels" id="panels">
+      <article class="panel panel-wide">
+        <header class="panel-head">
+          <div>
+            <h3>Population</h3>
+            <p>Viable bacteria per mL, log scale. The dashed line is the culture-negative threshold.</p>
+          </div>
+          <div class="panel-tools"><span class="chip" id="chipOutcome">—</span></div>
+        </header>
+        <div class="canvas-wrap"><canvas id="chartPop" height="260"></canvas></div>
+        <div class="legend" id="legendPop"></div>
+      </article>
+
+      <article class="panel">
+        <header class="panel-head">
+          <div>
+            <h3>Drug on board</h3>
+            <p>Free plasma concentration with the wild-type MIC and the mutant prevention concentration.</p>
+          </div>
+        </header>
+        <div class="canvas-wrap"><canvas id="chartPk" height="220"></canvas></div>
+        <div class="legend" id="legendPk"></div>
+      </article>
+
+      <article class="panel">
+        <header class="panel-head">
+          <div>
+            <h3>Who is winning</h3>
+            <p>Share of the living population by resistance class, 0–100%.</p>
+          </div>
+        </header>
+        <div class="canvas-wrap"><canvas id="chartComp" height="220"></canvas></div>
+        <div class="legend" id="legendComp"></div>
+      </article>
+
+      <article class="panel">
+        <header class="panel-head">
+          <div>
+            <h3>The dish</h3>
+            <p>One dot per cell, coloured by resistance class. The population is resampled as the run plays.</p>
+          </div>
+        </header>
+        <div class="canvas-wrap dish-wrap"><canvas id="dish" height="220"></canvas></div>
+        <div class="legend">
+          <span><i class="sq" style="background:#2f7e72"></i>wild type</span>
+          <span><i class="sq" style="background:#d9a441"></i>one</span>
+          <span><i class="sq" style="background:#c25a25"></i>two</span>
+          <span><i class="sq" style="background:#a8321f"></i>three</span>
+        </div>
+      </article>
+
+      <article class="panel">
+        <header class="panel-head">
+          <div>
+            <h3>MIC distribution</h3>
+            <p>How far the population has drifted from the wild-type MIC. Each bar is a doubling.</p>
+          </div>
+          <div class="panel-tools"><span class="chip chip-quiet" id="chipDay">day 0</span></div>
+        </header>
+        <div class="canvas-wrap"><canvas id="chartMic" height="220"></canvas></div>
+      </article>
+
+      <article class="panel panel-wide">
+        <header class="panel-head">
+          <div>
+            <h3>Mechanisms</h3>
+            <p>Share of the population carrying each mechanism. Plasmids arrive by conjugation, not mutation.</p>
+          </div>
+        </header>
+        <div class="canvas-wrap"><canvas id="chartMech" height="170"></canvas></div>
+        <div class="legend" id="legendMech"></div>
+      </article>
+    </div>
+  </div>
+
+  <div class="verdict" id="verdict">
+    <div class="verdict-head">
+      <div>
+        <p class="eyebrow">Outcome at day 14</p>
+        <h3 id="verdictTitle">—</h3>
+        <p class="verdict-text" id="verdictText"></p>
+      </div>
+      <div class="verdict-actions">
+        <button class="btn btn-line btn-sm" id="replayBtn">Replay</button>
+      </div>
+    </div>
+    <dl class="metrics" id="metrics"></dl>
+  </div>
+
+  <div class="landscape" id="landscape">
+    <div class="section-head section-head-tight">
+      <p class="eyebrow">Treatment landscape</p>
+      <h2>The same drug, mapped across every dose and interval.</h2>
+      <p class="section-sub">
+        Each cell is a full 14-day run at that dose and interval, with the drug's own
+        pharmacokinetics. The dark band is the selection window: too little drug to cure,
+        enough to reward resistance. Move the cursor across a cell to see the run behind it.
+      </p>
+    </div>
+    <div class="landscape-body">
+      <div class="canvas-wrap landscape-wrap">
+        <canvas id="chartLandscape" height="300"></canvas>
+        <div class="landscape-tip" id="landscapeTip" hidden></div>
+      </div>
+      <div class="landscape-side">
+        <div class="landscape-legend" id="landscapeLegend"></div>
+        <p class="landscape-note" id="landscapeNote"></p>
+        <button class="btn btn-line btn-sm" id="landscapeApply" disabled>Use this regimen</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────────────────────── 3D wave ───────────────────────────────── -->
+<section class="wave-section" id="wave">
+  <div class="section-head">
+    <p class="eyebrow">Three dimensions</p>
+    <h2>Resistance is a wave through a population, not a switch.</h2>
+    <p class="section-sub">
+      This is the run you just set, unrolled: MIC on one axis, time on the other, and the
+      height is how much of the population sits at that MIC. A wild-type infection is one
+      ridge that collapses. Under the wrong exposure the same ridge walks to the right, one
+      doubling at a time, until the drug that was killing it is a growth medium.
+    </p>
+  </div>
+  <div class="wave-wrap">
+    <div class="wave-tools">
+      <span class="chip chip-quiet">drag to orbit · scroll to zoom</span>
+      <button class="btn btn-quiet btn-sm" id="waveReset">Reset view</button>
+    </div>
+    <canvas id="waveCanvas" height="480"></canvas>
+    <div class="wave-foot">
+      <div class="legend">
+        <span><i class="sq" style="background:#2f7e72"></i>under 4× MIC</span>
+        <span><i class="sq" style="background:#d9a441"></i>4–8×</span>
+        <span><i class="sq" style="background:#c25a25"></i>16–32×</span>
+        <span><i class="sq" style="background:#a8321f"></i>64× and above</span>
+      </div>
+      <p class="wave-note" id="waveNote"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────────────────────── mechanism ───────────────────────────────── -->
+<section class="prose-section" id="mechanism">
+  <div class="section-head">
+    <p class="eyebrow">Mechanism</p>
+    <h2>Resistance is not a trait a bacterium decides to have. It is a frequency that changes.</h2>
+    <p class="section-sub">
+      Three things have to line up for a resistant infection: a mutation has to exist, the
+      drug has to let it outgrow its neighbours, and it has to be able to spread. The model
+      gives each of them its own rate, and none of them are turned up for effect.
+    </p>
+  </div>
+
+  <div class="cards">
+    <article class="card">
+      <div class="card-num">01</div>
+      <h3>Mutation is cheap to make, and already there</h3>
+      <p>
+        <em>E. coli</em> carries about 2.5×10⁻³ mutations per genome per replication. In a
+        population of 10⁷ cells that is thousands of variant cells before the first tablet is
+        swallowed. Nothing has to be induced: the drug only decides who gets to divide.
+      </p>
+      <p class="card-foot">Rate from Drake 1991, 1998.</p>
+    </article>
+    <article class="card">
+      <div class="card-num">02</div>
+      <h3>Selection happens in a window</h3>
+      <p>
+        Between the MIC and the mutant prevention concentration, the susceptible majority is
+        held down while first-step mutants keep growing. That band is the mutant selection
+        window. Below it nothing dies; above it nothing mutant survives.
+      </p>
+      <p class="card-foot">Window from Zhao &amp; Drlica 2001, 2007.</p>
+    </article>
+    <article class="card">
+      <div class="card-num">03</div>
+      <h3>Genes travel sideways</h3>
+      <p>
+        A beta-lactamase gene on a conjugative plasmid can move from a harmless gut organism
+        into a pathogen without a single mutation. The model seeds one plasmid-bearing cell
+        per million and lets conjugation do the rest.
+      </p>
+      <p class="card-foot">Transfer model from Alderliesten et al. 2023.</p>
+    </article>
+  </div>
+
+  <figure class="figure">
+    <svg viewBox="0 0 900 320" role="img" aria-label="Diagram of the mutant selection window">
+      <rect x="330" y="42" width="180" height="218" fill="#f6e8d2"/>
+      <line x1="80" y1="260" x2="850" y2="260" stroke="#0f1419" stroke-width="1.5"/>
+      <line x1="80" y1="260" x2="80" y2="42" stroke="#0f1419" stroke-width="1.5"/>
+      <line x1="330" y1="42" x2="330" y2="260" stroke="#c2761a" stroke-dasharray="4 4"/>
+      <line x1="510" y1="42" x2="510" y2="260" stroke="#a8321f" stroke-dasharray="4 4"/>
+      <path d="M80,74 H230 C292,74 300,232 340,252 L420,257" fill="none" stroke="#2f7e72" stroke-width="2.6"/>
+      <path d="M80,74 H392 C452,74 462,232 502,252 L590,257" fill="none" stroke="#d9a441" stroke-width="2.2" stroke-dasharray="6 4"/>
+      <text x="92" y="66" class="svg-label strong">susceptible</text>
+      <text x="300" y="66" class="svg-label strong" text-anchor="middle" fill="#8a5c12">first-step mutants</text>
+      <text x="330" y="284" class="svg-label strong" text-anchor="middle">MIC</text>
+      <text x="510" y="284" class="svg-label strong" text-anchor="middle">MPC</text>
+      <text x="420" y="150" class="svg-label strong" text-anchor="middle">selection window</text>
+      <text x="420" y="170" class="svg-label" text-anchor="middle">majority held down,</text>
+      <text x="420" y="186" class="svg-label" text-anchor="middle">mutants keep growing</text>
+      <text x="200" y="150" class="svg-label" text-anchor="middle">below MIC</text>
+      <text x="200" y="168" class="svg-label" text-anchor="middle">no selection, no cure</text>
+      <text x="680" y="150" class="svg-label" text-anchor="middle">above MPC</text>
+      <text x="680" y="168" class="svg-label" text-anchor="middle">mutants cannot amplify</text>
+      <text x="465" y="308" class="svg-label" text-anchor="middle">drug concentration →</text>
+      <text x="30" y="160" class="svg-label" text-anchor="middle" transform="rotate(-90 30 160)">fraction surviving</text>
+    </svg>
+    <figcaption>
+      The mutant selection window. The model does not assume this shape; it emerges from
+      the same Hill dose-response applied to each genotype's own MIC.
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ───────────────────────────────── model ───────────────────────────────── -->
+<section class="prose-section" id="model">
+  <div class="section-head">
+    <p class="eyebrow">Model</p>
+    <h2>What is actually being solved.</h2>
+    <p class="section-sub">
+      Eight genotypes, each split into a growing and a dormant pool, driven by a
+      one-compartment pharmacokinetic curve and a Hill pharmacodynamic kill term. Everything
+      below runs in the browser on typed arrays; the same code runs headless in the tests.
+    </p>
+  </div>
+
+  <div class="model-grid">
+    <div class="model-block">
+      <h3>Growth and killing</h3>
+      <div class="eq">
+        dN<sub>i</sub>/dt = N<sub>i</sub> · [ g<sub>i</sub>(1 − B/K) − k<sub>i</sub>(C) − μ<sub>host</sub>(B,t) ] + mutations + conjugation − persistence
+      </div>
+      <div class="eq">
+        k<sub>i</sub>(C) = k<sub>max</sub> · C<sup>h</sup> / (EC<sub>50,i</sub><sup>h</sup> + C<sup>h</sup>), &nbsp; EC<sub>50,i</sub> = MIC<sub>i</sub> × 0.5
+      </div>
+      <p>
+        A resistant genotype is not a special case. It has a larger MIC, so the same curve
+        sits further to the right and the drug has to be pushed harder to reach the same
+        effect. The host clearance term falls as the population grows and matures over the
+        first two days, which is what lets a long course finish an infection that a short one
+        leaves behind.
+      </p>
+    </div>
+
+    <div class="model-block">
+      <h3>Pharmacokinetics</h3>
+      <div class="eq">
+        C(t) = Σ<sub>doses</sub> (F·D/V<sub>d</sub>) · k<sub>a</sub>/(k<sub>a</sub>−k<sub>e</sub>) · (e<sup>−k<sub>e</sub>Δt</sup> − e<sup>−k<sub>a</sub>Δt</sup>) · f<sub>u</sub>
+      </div>
+      <p>
+        One compartment with first-order absorption for the oral drugs and instantaneous
+        input for gentamicin, superposed across every dose in the course. Missed doses are
+        drawn from a seeded random stream, so a shared link reproduces the same run.
+      </p>
+      <p class="muted">
+        The dose is not a number in a table: it becomes a concentration curve, and the curve
+        is what the bacteria experience.
+      </p>
+    </div>
+
+    <div class="model-block">
+      <h3>What is measured</h3>
+      <ul class="tight">
+        <li><strong>AUC₂₄/MIC</strong> — the exposure index that predicts fluoroquinolone killing (target ≈ 125).</li>
+        <li><strong>%T&gt;MIC</strong> — the time above MIC that predicts beta-lactam killing (target 50–70%).</li>
+        <li><strong>C<sub>max</sub>/MIC</strong> — the peak index that predicts aminoglycoside killing (target ≈ 10).</li>
+        <li><strong>Peak resistant fraction</strong> — the share of living cells with an eightfold or greater MIC increase.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="validation">
+    <h3>Validation</h3>
+    <p class="section-sub">
+      Five behaviours that the model has to reproduce before any of it counts. They run live
+      in this page and in <code>npm test</code>.
+    </p>
+    <div id="validationTable" class="validation-table"></div>
+  </div>
+
+  <div class="limitations">
+    <h3>Limitations, stated plainly</h3>
+    <ul class="tight">
+      <li>One well-mixed compartment. Real infections have sanctuaries, biofilms and tissue gradients that this model does not resolve.</li>
+      <li>Eight genotypes, not a genome. Resistance is represented as three mechanisms with fixed MIC multipliers.</li>
+      <li>No immune memory, no cross-resistance, no collateral sensitivity, and no pharmacodynamic synergy between the two drugs beyond independent killing.</li>
+      <li>Host clearance, persister fraction and in-host growth rate are modelling assumptions, not measurements, and are labelled as such in the parameter table.</li>
+      <li>Nothing here is clinical advice. It is a teaching and exploration model built on published parameters.</li>
+    </ul>
+  </div>
+
+  <details class="params">
+    <summary>Every parameter, with its source</summary>
+    <div id="paramTable" class="param-table"></div>
+  </details>
+</section>
+
+<!-- ───────────────────────────────── sources ───────────────────────────────── -->
+<section class="prose-section" id="sources">
+  <div class="section-head">
+    <p class="eyebrow">Sources</p>
+    <h2>The literature this is built on.</h2>
+  </div>
+  <ol class="sources" id="sourceList"></ol>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <svg viewBox="0 0 48 48" width="26" height="26" aria-hidden="true">
+        <circle cx="24" cy="24" r="19" fill="none" stroke="currentColor" stroke-width="2.4"/>
+        <circle cx="17" cy="19" r="3.1" fill="currentColor"/>
+        <circle cx="29" cy="16" r="2.3" fill="currentColor" opacity=".55"/>
+        <circle cx="21" cy="30" r="2.7" fill="currentColor" opacity=".8"/>
+        <circle cx="31" cy="27" r="2" fill="currentColor" opacity=".4"/>
+      </svg>
+      <span>Trough</span>
+    </div>
+    <p class="footer-note">
+      A static site: no server, no tracking, no external requests. Open the folder and it runs.
+      Built for BioDiscovery 2026.
+    </p>
+    <p class="footer-meta"><span id="footerVersion">v1.0.0</span> · <a href="#top">back to top</a></p>
+  </div>
+</footer>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
