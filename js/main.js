@@ -1542,6 +1542,10 @@ function init() {
   dive = createDive({
     dish: diveDish,
     onRun: (r) => {
+      /* the reader pressed Run: that is a run, so the cold-load guard stands down here.
+         The initial compute at the bottom of this function does not come through onRun,
+         so a cold load still reads "Nothing has been run yet." */
+      cold = false;
       state.durationD = Math.max(1, Math.min(14, r.days));
       state.adherence = r.adherence;
       /* the pressed blisters are the schedule: which doses were left in the foil is what
