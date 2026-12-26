@@ -82,8 +82,8 @@
           makes bacteria resistant. The troughs between the doses you did take are.
         </p>
         <div class="hero-actions">
-          <button class="btn btn-solid" id="tourStart">Start here: four steps</button>
-          <button class="btn btn-line" id="packRun">Run the gaps course</button>
+          <button class="btn btn-line" id="tourStart">Start here: four steps</button>
+          <button class="btn btn-solid" id="packRun">Run the gaps course</button>
           <a class="btn btn-quiet" href="#lab">Go to the lab</a>
         </div>
         <p class="hero-onboard">
@@ -186,9 +186,13 @@
   </div>
   <div class="dish3d-wrap">
     <div class="dish3d-hud">
-      <div class="hud-block"><span class="hud-label">day</span><span class="hud-value" id="dishDay">0.0</span></div>
-      <div class="hud-block"><span class="hud-label">resistant</span><span class="hud-value" id="dishRes">0%</span></div>
-      <div class="hud-block"><span class="hud-label">front has reached</span><span class="hud-value" id="dishMic">0× MIC</span></div>
+      <div class="hud-block"><span class="hud-label">day</span><span class="hud-value" id="dishDay">—</span></div>
+      <div class="hud-block"><span class="hud-label">resistant</span><span class="hud-value" id="dishRes">—</span></div>
+      <div class="hud-block"><span class="hud-label">front has reached</span><span class="hud-value" id="dishMic">—</span></div>
+      <!-- this row is the plate's own run, not the lab's verdict: the two models are
+           different runs of the same parameters, so the numbers beside each other are
+           two answers, not one answer stated twice -->
+      <span class="hud-note">the plate's own run</span>
       <div class="hud-actions">
         <button class="btn btn-line btn-sm" id="dishSeedRim">Seed at 4×</button>
         <button class="btn btn-line btn-sm" id="dishSeedCentre">Seed at 256×</button>
