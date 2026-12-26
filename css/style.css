@@ -524,11 +524,10 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
   position: relative; background: var(--panel); border: 1px solid var(--line);
   border-radius: var(--radius); box-shadow: var(--shadow); padding: 0 0 14px; overflow: hidden;
 }
-/* the card was 560 px tall and the plate's near corner plus the 64x and 256x step
-   labels reached its bottom edge and were clipped by it. The card grows by 80 px and the
-   camera's vertical anchor is scaled with it, so the plate is drawn at exactly the same
-   size in exactly the same place and the extra height becomes clearance under it. */
-#dishCanvas { width: 100%; height: 640px; display: block; touch-action: pan-y; }
+/* the card is the plate's own height: the anchor is set from the drawn object at runtime
+   (main.js dishAnchor), so the plate sits in the band under the HUD instead of being
+   pushed off the bottom edge of a fixed frame */
+#dishCanvas { width: 100%; height: 560px; display: block; touch-action: pan-y; }
 /* the cell readout: one site of the plate, opened by clicking it */
 .cell-card {
   position: absolute; left: 18px; bottom: 18px; z-index: 4; width: 246px;
@@ -568,7 +567,7 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 }
 .hero-hint { margin-left: auto; color: var(--faint); font-size: 11px; }
 @media (max-width: 700px) {
-  #dishCanvas { height: 460px; }
+  #dishCanvas { height: 380px; }
   .dish3d-hud { gap: 16px; padding: 10px 12px; }
   .hud-value { font-size: 15px; }
 }
