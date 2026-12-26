@@ -17,7 +17,7 @@ Static site. No build step, no server, no CDN, no analytics. Open the folder and
 
 ## Architecture
 
-\`\`\`mermaid
+```mermaid
 flowchart TD
  index[index.html] --> main[js/main.js]
  main --> params[js/model/params.js]
@@ -40,11 +40,11 @@ flowchart TD
  stair --> scene
  colony --> scene
  wave --> scene
-\`\`\`
+```
 
 Arrows are imports. The model layer is pure functions over plain objects with no DOM access.
 The UI modules are factories that take a canvas and return a draw function, and they import
-the model, never the other way round. \`js/main.js\` is the only module that holds state.
+the model, never the other way round. `js/main.js` is the only module that holds state.
 
 ## What it does
 
@@ -88,10 +88,10 @@ that arithmetic visible and playable.
 Eight genotypes, every combination of three resistance mechanisms, each split into a growing
 and a dormant pool.
 
-\`\`\`
+```
 dN_i/dt = N_i * [ g_i(1 - B/K) - k_i(C) - mu_host(B,t) ] + mutation + conjugation - persistence
 k_i(C) = k_max * C^h / (EC50_i^h + C^h), EC50_i = MIC_i * 0.5
-\`\`\`
+```
 
 - **Resistance is a shift, not a flag.** Each mechanism multiplies the genotype's MIC, and the
  same Hill dose response is applied to that MIC. A resistant cell is not a special case in the
@@ -122,7 +122,7 @@ exposure walks it to the right, one doubling at a time.
 ## Validation
 
 The engine has to reproduce five known behaviours before any of the interface counts. They run
-in the page and in \`npm test\`:
+in the page and in `npm test`:
 
 | Check | Expected |
 | --- | --- |
@@ -134,22 +134,22 @@ in the page and in \`npm test\`:
 
 ## Run it
 
-Any static file server works. ES modules need \`http://\`, not \`file://\`.
+Any static file server works. ES modules need `http://`, not `file://`.
 
-\`\`\`bash
+```bash
 git clone https://github.com/GarvitOfficial/breakpoint.git
 cd breakpoint
 python3 -m http.server 8000
 # open http://localhost:8000
-\`\`\`
+```
 
 Deploying to GitHub Pages needs nothing else: the repository root is the site.
 
 ## Tests
 
-\`\`\`bash
+```bash
 npm test
-\`\`\`
+```
 
 Twelve checks, all on the model, nothing to install:
 
@@ -168,7 +168,7 @@ Twelve checks, all on the model, nothing to install:
 
 ## Project structure
 
-\`\`\`
+```
 index.html the page
 poster.html the poster and the share card, rendered to assets/poster.png and assets/og.png
 css/style.css design system and layout
@@ -193,9 +193,9 @@ tools/gen-parameters.mjs regenerates docs/parameters.md from the parameter set
 tools/ensemble.mjs twenty seed runs of one regimen, with and without a plasmid
 assets/ logo, poster, share card, screenshots
 package.json name, test and serve scripts, nothing to install
-\`\`\`
+```
 
-The 3D work is a shared renderer plus four views. \`js/ui/scene3d.js\` is 305 lines: a
+The 3D work is a shared renderer plus four views. `js/ui/scene3d.js` is 305 lines: a
 perspective camera, painter's algorithm depth sorting and per face fog. The plate, the stepped
 plate, the colony and the wave add about 1,000 lines on top of it. No 3D library, so the whole
 site stays dependency free and works offline.
