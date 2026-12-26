@@ -355,7 +355,10 @@ export const HOST = {
   carryingCapacityNote: 'A dense abscess or bladder infection reaches 1e8-1e10 CFU/mL.',
   /** Fraction of new cells that switch into the dormant persister state. */
   persisterFraction: 1e-2,
-  persisterSource: 'balaban2004',
+  /* 1e-2 is the hipA7 hyper-persister figure, not the wild-type switching rate (about
+     1e-5). It is kept because the model is teaching the reservoir, and it is labelled as
+     an assumption rather than attributed to a measurement it does not come from. */
+  persisterSource: 'assumption',
   /** Rate at which dormant cells wake up, per hour. */
   resuscitationPerH: 0.05,
   resuscitationNote: 'Balaban et al. report waking times of hours; 0.05/h is a mean dormancy of about 20 h.',

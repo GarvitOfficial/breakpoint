@@ -101,8 +101,11 @@ export function simulatePlate(cfg = {}) {
         if (!inside[c]) continue;
         if (cellConc[c] > drug.mic0 * 2) continue; // start where the drug is low
       } else if (zoneOf[x] > 1) continue;
-      Ns[c * GENO] = inocPerCell * (1 - HOST.plasmidSeedFraction);
-      Ns[c * GENO + 4] = inocPerCell * HOST.plasmidSeedFraction;
+      /* one cell in a million arrives already carrying the plasmid: without a donor the
+         plate can only ever make chromosomal mutants, and conjugation never runs */
+      const plateSeed = cfg.platePlasmidSeed ?? 1e-6;
+      Ns[c * GENO] = inocPerCell * (1 - plateSeed);
+      Ns[c * GENO + 4] = inocPerCell * plateSeed;
     }
   }
 
