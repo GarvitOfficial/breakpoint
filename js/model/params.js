@@ -160,11 +160,11 @@ export const SOURCES = {
   },
   conjugation: {
     id: 'conjugation',
-    title: 'Guidelines for the estimation and reporting of plasmid conjugation rates',
-    authors: 'Alderliesten JB et al.',
-    journal: 'Plasmid',
-    year: 2023,
-    url: 'https://www.sciencedirect.com/science/article/abs/pii/S0147619X23000161',
+    title: 'Effect of donor-recipient relatedness on the plasmid conjugation frequency: a meta-analysis',
+    authors: 'Alderliesten JB, Duxbury SJD, Zwart MP, de Visser JAGM, Stegeman A, Fischer EAJ',
+    journal: 'BMC Microbiology 20:135',
+    year: 2020,
+    url: 'https://doi.org/10.1186/s12866-020-01825-4',
     note: 'Conjugation is modelled as a density-dependent process; measured rates span roughly 1e-14 to 1e-11 mL per cell per hour.'
   },
   inVitroCost: {
