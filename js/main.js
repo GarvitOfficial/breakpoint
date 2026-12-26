@@ -29,8 +29,8 @@ const PRESETS = [
   {
     id: 'standard',
     label: 'Standard course',
-    note: 'Ciprofloxacin 500 mg twice daily for a week, every dose taken.',
-    cfg: { drugKey: 'ciprofloxacin', doseMg: 500, intervalH: 12, durationD: 7, adherence: 1, comboKey: 'none', inoculum: 1e7, plasmidSeed: 0, seed: 4242 }
+    note: 'Amoxicillin 500 mg three times a day for five days, every dose taken.',
+    cfg: { drugKey: 'amoxicillin', doseMg: 500, intervalH: 8, durationD: 5, adherence: 1, comboKey: 'none', inoculum: 1e7, plasmidSeed: 0, seed: 4242 }
   },
   {
     id: 'missed',
@@ -236,6 +236,7 @@ function buildComboSeg() {
 }
 
 function syncControls() {
+  if (typeof syncHeroControls === 'function') syncHeroControls();
   const drug = DRUGS[state.drugKey];
   document.querySelectorAll('#drugSeg button').forEach((b) => {
     b.classList.toggle('is-active', b.dataset.drug === state.drugKey);
@@ -266,6 +267,48 @@ function syncControls() {
   $('adherenceOut').textContent = `${Math.round(state.adherence * 100)}%`;
   $('inoculum').value = String(state.inoculum);
   $('drugNote').textContent = `${drug.className}. ${drug.mechanismOfAction}`;
+}
+
+
+/* ─────────────────────── hero controls ───────────────────────
+   The first screen is the only screen most readers see, so the four things that define a
+   course live there too: change one and the pack, its readout and the panels follow,
+   without scrolling to the lab. */
+function syncHeroControls() {
+  const drug = DRUGS[state.drugKey];
+  const drugSel = $('hcDrug');
+  if (!drugSel) return;
+  drugSel.value = state.drugKey;
+  const doseSel = $('hcDose');
+  doseSel.innerHTML = drug.doseOptions.map((d) => `<option value="${d}">${d} mg</option>`).join('');
+  doseSel.value = String(drug.doseOptions.includes(state.doseMg) ? state.doseMg : drug.doseOptions[0]);
+  const intSel = $('hcInterval');
+  intSel.innerHTML = drug.intervalOptions.map((h) => `<option value="${h}">${h} h</option>`).join('');
+  intSel.value = String(drug.intervalOptions.includes(state.intervalH) ? state.intervalH : drug.intervalOptions[0]);
+  const daySel = $('hcDays');
+  daySel.innerHTML = [2, 3, 5, 7, 10, 14].map((d) => `<option value="${d}">${d}</option>`).join('');
+  daySel.value = String(state.durationD);
+}
+
+function wireHeroControls() {
+  const on = (id, fn) => { const el = $(id); if (el) el.addEventListener('change', fn); };
+  on('hcDrug', (e) => {
+    const key = e.target.value;
+    const d = DRUGS[key];
+    state.drugKey = key;
+    state.doseMg = d.doseOptions[Math.min(1, d.doseOptions.length - 1)];
+    state.intervalH = d.intervalOptions[Math.min(1, d.intervalOptions.length - 1)];
+    state.dosePattern = null;
+    state.preset = null;
+    syncPresetActive();
+    syncControls();
+    if (dive) dive.setRegimen(state.durationD, state.adherence);
+    computeAndRender(true);
+    syncHeroControls();
+  });
+  on('hcDose', (e) => { state.doseMg = Number(e.target.value); state.dosePattern = null; state.preset = null; syncPresetActive(); syncControls(); computeAndRender(true); });
+  on('hcInterval', (e) => { state.intervalH = Number(e.target.value); state.dosePattern = null; state.preset = null; syncPresetActive(); syncControls(); if (dive) dive.setRegimen(state.durationD, state.adherence); computeAndRender(true); });
+  on('hcDays', (e) => { state.durationD = Number(e.target.value); state.dosePattern = null; state.preset = null; syncPresetActive(); syncControls(); if (dive) dive.setRegimen(state.durationD, state.adherence); computeAndRender(true); });
 }
 
 /* ───────────────────────────── compute ───────────────────────────── */
@@ -565,15 +608,30 @@ function heroShares() {
   return [wt / sum, low / sum, high / sum, max / sum];
 }
 
+/* A cold load has no result to report: it shows the course, not what the course did.
+   The verdict and the tiles only appear once the reader has pressed Run. */
+let cold = true;
+
 function renderVerdict() {
   if (!result) return;
   const m = result.metrics;
+  const metricsEl = $('metrics');
+  const bo = $('benchOutcome');
+  if (cold) {
+    $('verdictTitle').textContent = 'Nothing has been run yet.';
+    $('verdictText').textContent = 'The pack on the left is a five-day course with seven doses already gone. Press a blister to change it, or press Run to grow the population and see what this course does.';
+    if (metricsEl) metricsEl.hidden = true;
+    if (bo) { bo.textContent = 'not run yet'; bo.className = 'bench-outcome'; }
+    const sr0 = $('srStatus');
+    if (sr0) sr0.textContent = '';
+    return;
+  }
+  if (metricsEl) metricsEl.hidden = false;
   const n = narrative(result);
   $('verdictTitle').textContent = n.title;
   $('verdictText').textContent = n.text;
   const sr = $('srStatus');
   if (sr) sr.textContent = `Run finished. ${n.title} ${n.text}`;
-  const bo = $('benchOutcome');
   if (bo) {
     bo.textContent = n.title;
     bo.className = 'bench-outcome ' + (result.endState.key === 'cleared' ? 'is-good' : 'is-bad');
@@ -587,7 +645,7 @@ function renderVerdict() {
     { k: 'Peak load', v: `${fmtNum(m.peakTotal)}`, s: 'CFU/mL', g: 'The highest the infection got. Above about 10⁷ the infection is at full strength.' },
     { k: 'Resistance at day 14', v: `${(m.finalResistantFraction * 100).toFixed(1)}%`, s: 'of actively growing cells', tone: m.finalResistantFraction > 0.1 ? 'bad' : m.finalResistantFraction > 0.01 ? 'warn' : 'good', g: m.finalResistantFraction > 0.1 ? 'A tenth or more of what survived is resistant. That is the population the next course has to beat.' : m.finalResistantFraction > 0.01 ? 'A small resistant minority came through. Small is how it starts.' : 'Almost everything that survived is still susceptible. The drug kept its advantage.' },
     { k: 'First mutant detected', v: m.resistanceFirstSeenH === null ? 'never' : `day ${(m.resistanceFirstSeenH / 24).toFixed(1)}`, s: '≥0.01% of cells', g: 'When a resistant variant first reached a detectable share. Early is worse: it has more time to be selected.' },
-    { k: 'free AUC₂₄/MIC', v: Math.round(m.aucOverMic).toLocaleString(), s: idx === 'auc' ? 'target ≥ 125 · free drug, wild-type MIC' : 'not the index for this class', tone: idx === 'auc' ? (m.aucOverMic >= 125 ? 'good' : 'bad') : undefined, g: idx === 'auc' ? (m.aucOverMic >= 125 ? `Total daily exposure against the wild-type MIC. Needs 125 or more; you are at ${Math.round(m.aucOverMic)}.` : `Total daily exposure against the wild-type MIC. Needs 125 or more; you are at ${Math.round(m.aucOverMic)}, short of it.`) : `AUC/MIC is the fluoroquinolone index. For ${result.drug.name.toLowerCase()} the index that predicts outcome is ${idx === 'tmic' ? '%T>MIC' : 'Cmax/MIC'}, scored below.` },
+    { k: 'free AUC₂₄/MIC', v: Math.round(m.aucOverMic).toLocaleString(), s: idx === 'auc' ? 'target ≥ 88 · free drug, wild-type MIC' : 'not the index for this class', tone: idx === 'auc' ? (m.aucOverMic >= 88 ? 'good' : 'bad') : undefined, g: idx === 'auc' ? (m.aucOverMic >= 88 ? `Free daily exposure against the wild-type MIC. The published target of 125 is total drug, so the free-drug equivalent is about 88; you are at ${Math.round(m.aucOverMic)}.` : `Free daily exposure against the wild-type MIC. The published target of 125 is total drug, so the free-drug equivalent is about 88; you are at ${Math.round(m.aucOverMic)}, short of it.`) : `AUC/MIC is the fluoroquinolone index. For ${result.drug.name.toLowerCase()} the index that predicts outcome is ${idx === 'tmic' ? '%T>MIC' : 'Cmax/MIC'}, scored below.` },
     { k: '%T>MIC', v: `${Math.round(m.fractionAboveMic * 100)}%`, s: idx === 'tmic' ? 'target 50–70% of the course' : 'not the index for this class', tone: idx === 'tmic' ? (m.fractionAboveMic >= 0.5 ? 'good' : 'bad') : undefined, g: idx === 'tmic' ? (m.fractionAboveMic >= 0.5 ? 'How much of the course the free drug stayed above the MIC. Half to seven tenths is the usual target.' : 'The free drug was above the MIC for less than half the course, so the bacteria had time to grow back between doses.') : 'Time above MIC is the beta-lactam index. It is shown for comparison, not scored for this drug.' },
     { k: 'Cmax/MIC', v: (m.cmax / m.mic0).toFixed(0), s: idx === 'cmax' ? 'target ≥ 10' : 'not the index for this class', tone: idx === 'cmax' ? (m.cmax / m.mic0 >= 10 ? 'good' : 'bad') : undefined, g: idx === 'cmax' ? 'The peak against the MIC. Ten or more means the peak alone does most of the killing.' : 'Cmax/MIC is the aminoglycoside index. It is shown for comparison, not scored for this drug.' },
     { k: 'Cmax/MPC', v: (m.cmax / m.mpc).toFixed(1), s: '≥1 keeps above the window', tone: m.cmax / m.mpc >= 1 ? 'good' : 'bad', g: m.cmax / m.mpc >= 1 ? 'The peak is above the mutant prevention concentration, so first-step mutants cannot amplify.' : 'The peak stays below the mutant prevention concentration: the dose sits inside the window where resistance is rewarded.' },
@@ -680,7 +738,7 @@ const TOUR = [
   {
     at: '#top',
     preset: 'standard',
-    text: 'Fifteen doses over five days. Press a blister and the course changes; every panel on the page follows. This is the full course, every dose taken.'
+    text: 'Fifteen doses over five days, and eight of them already gone: this pack is a course that was not finished. Press a blister and the course changes; every panel on the page follows.'
   },
   {
     at: '#top',
@@ -701,9 +759,16 @@ const TOUR = [
 
 let tourStep = -1;
 
+let tourSavedPack = null;
+
 function showTour(i) {
   const bar = $('tour');
   if (!bar) return;
+  /* opening the tour used to rewrite the foil and throw away the reader's presses */
+  if (tourStep === -1 && dive) {
+    const r0 = dive.regimen();
+    tourSavedPack = r0 && Array.isArray(r0.taken) ? r0.taken.slice() : null;
+  }
   tourStep = Math.max(0, Math.min(TOUR.length - 1, i));
   const step = TOUR[tourStep];
   bar.hidden = false;
@@ -723,6 +788,12 @@ function endTour() {
   const bar = $('tour');
   if (bar) bar.hidden = true;
   tourStep = -1;
+  if (tourSavedPack && dive) {
+    state.dosePattern = tourSavedPack.slice();
+    dive.setTaken(tourSavedPack, Math.ceil(state.durationD * 24 / state.intervalH));
+    tourSavedPack = null;
+    computeAndRender(true);
+  }
 }
 
 
@@ -771,6 +842,7 @@ function setTab(name) {
 
 function play() {
   if (playing) return;
+  cold = false;
   /* Run means "run what is in the foil". The pressed set is the schedule, so it is read
      here, at the moment of the press, and handed to the engine before anything animates. */
   if (dive) {
@@ -1262,6 +1334,8 @@ function wire() {
       for (const e of entries) document.body.classList.toggle('in-lab', e.isIntersecting);
     }, { rootMargin: '-15% 0px -20% 0px' }).observe(labSection);
   }
+  wireHeroControls();
+  syncHeroControls();
   sizeCanvases();
   /* sizing a canvas resets its backing store, so everything drawn before this point is
      gone: the first cold paint has to happen after the sizes are set, or the default tab
@@ -1458,7 +1532,7 @@ function init() {
   const fitPlates = () => {
     /* the plate is 3.0 by 1.45 world units, so its radius is about 1.67: fitting that to
        90% of the container keeps the whole staircase inside the frame at any size */
-    if (diveDish && diveDish.fit) diveDish.fit(1.67, 0.90);
+    if (diveDish && diveDish.fit) diveDish.fit(1.67, 1.55);
   };
   fitPlates();
   window.addEventListener('resize', fitPlates);
@@ -1486,6 +1560,19 @@ function init() {
     const r0 = dive.regimen();
     if (r0 && Array.isArray(r0.taken)) state.dosePattern = r0.taken.slice();
   }
+  /* the first scroll is the first thing a reader does, and it was landing on cold
+     canvases: warm every heavy surface while the browser is idle */
+  const warm = () => {
+    try {
+      renderAll(playhead);
+      drawLandscape();
+      if (wave) wave.setResult(result);
+      if (diveDish && diveDish.setSim) diveDish.setSim(diveSim);
+    } catch (e) { /* warming is best effort */ }
+  };
+  if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 1200 });
+  else setTimeout(warm, 400);
+
   computeAndRender(true);
   /* open on the finished default course, not on an empty frame: the reader should see
      what the thing does before pressing anything, and Run replays it from day zero */

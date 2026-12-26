@@ -121,6 +121,10 @@ export function createDive(opts = {}) {
     if (el) anchorAt(el);
     buildPack();
     updateReadout();
+    /* the pack is rebuilt on every press, which used to drop focus: put it back on the
+       blister that was just pressed so keyboard and screen-reader users keep their place */
+    const again = svg.querySelector(`.blister[data-i="${i}"]`);
+    if (again) again.focus({ preventScroll: true });
   }
 
   function regimen() {
@@ -174,6 +178,9 @@ export function createDive(opts = {}) {
 
   let lastIdx = -1;
 
+  const REDUCE = typeof window !== 'undefined' && window.matchMedia
+    ? window.matchMedia('(prefers-reduced-motion: reduce)').matches : false;
+
   function frame() {
     const vh = window.innerHeight;
     const top = section.offsetTop;
@@ -200,12 +207,19 @@ export function createDive(opts = {}) {
     stages.forEach((el, i) => {
       const d = s - i;
       let opacity = 0;
-      if (i === k) opacity = Math.max(0, 1 - h * 2);
-      else if (i === k + 1) opacity = Math.max(0, h * 2 - 1);
+      /* a floor early in the handover so the screen is never empty, released to zero by
+         the time the incoming level is fully in: no resting ghost either */
+      if (i === k) opacity = Math.max(0.35 * (1 - h), 1 - h * 1.4);
+      else if (i === k + 1) opacity = Math.min(1, Math.max(0, h * 1.4 - 0.25));
       /* the deepest levels are already drawn at full frame, so they must not grow past
          it: past ~1.35 the dish and the cell simply overflow the viewport */
       const cap = i >= stages.length - 1 ? 0.35 : 0.9;
-      const scale = i <= k + 1 ? Math.pow(2, Math.max(-0.9, Math.min(cap, d * 1.05))) : 1;
+      /* the plate level is where Run lands, so it is pinned whole and centred across its
+         plateau: a zoomed plate grew out of the frame and Run landed on empty black */
+      const isPlate = i === 1;
+      if (isPlate) el.style.transformOrigin = '50% 50%';
+      let scale = REDUCE ? 1 : (i <= k + 1 ? Math.pow(2, Math.max(-0.9, Math.min(cap, d * 1.05))) : 1);
+      if (isPlate && p >= 0.38 && p <= 0.62) scale = 1;
       el.style.transform = `scale(${scale.toFixed(4)})`;
       el.style.opacity = opacity.toFixed(3);
       /* text must not zoom: the copy fades out as soon as its level starts to grow, so a
@@ -228,6 +242,10 @@ export function createDive(opts = {}) {
         /* on the pack the caption band already names the object and gives its scale, so the
            ladder stays out of the way until there is a descent to navigate */
         rail.classList.toggle('is-idle', idx === 0);
+      /* the orientation line only belongs on the first two levels: the deep stages carry
+         their own captions in the same band */
+      const hint = section.querySelector('.dive-scroll-hint');
+      if (hint) hint.style.opacity = idx === 1 ? '1' : '0';
       }
     }
 
