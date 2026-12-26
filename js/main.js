@@ -1574,9 +1574,26 @@ function init() {
   /* dark ground: the surface is the anchor of its section, and a lit surface on a dark
      field is the one place on the page where the third dimension carries the eye */
   wave = createWave($('waveCanvas'), { dark: true });
-  /* vy is scaled with the taller card (0.54 x 560/640) so the plate keeps its size and
-     position and the extra 80 px is clearance under it, not a nudge downward */
-  dish3d = createDish3D($('dishCanvas'), { onFrame: onDishFrame, vy: 0.4725, distance: 7.6 });
+  /* the plate keeps the camera it was framed with. What moves is the camera's vertical
+     anchor: the drawn object is 0.1175 of the canvas width above the horizon and 0.2770
+     below it, so the anchor that centres it in the band under the HUD is solved from the
+     canvas and the HUD, at every width, instead of being a fraction tuned for one size. */
+  dish3d = createDish3D($('dishCanvas'), { onFrame: onDishFrame });
+  /* the plate is drawn 0.1175 of the canvas width above the horizon and 0.2770 below it at
+     this camera, so one anchor puts it in the band that is left under the HUD, at any size */
+  const dishAnchor = () => {
+    const c = $('dishCanvas');
+    if (!c || !dish3d || !dish3d.setVy) return;
+    const w = c.offsetWidth, h = c.offsetHeight;
+    if (!w || !h) return;
+    const hud = document.querySelector('.dish3d-hud');
+    const top = (hud ? hud.offsetHeight : 0) + 12;
+    const bot = h - 14;
+    const vy = ((top + 0.1175 * w) + (bot - 0.2770 * w)) / 2 / h;
+    dish3d.setVy(Math.max(0.2, Math.min(0.9, vy)));
+  };
+  dishAnchor();
+  addEventListener('resize', dishAnchor);
 
   /* the hero plate: the same object, small, already lit and turning, so the first second
      of the page is dimensional rather than typographic */
