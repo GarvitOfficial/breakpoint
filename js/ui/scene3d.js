@@ -126,8 +126,21 @@ export function createScene(canvas, opts = {}) {
   function label(text, p, color, font = '10px ui-monospace, Menlo, monospace', align = 'center') {
     const pp = project(p);
     if (!pp) return;
+    /* a label must never be cut by the canvas edge: it used to clip to "embrane, porins"
+       at the panel's left edge and to "uter membrane" under the header. Clamp the anchor
+       into the frame with the text's own width taken into account. */
     ctx.save();
     ctx.font = font;
+    const tw = ctx.measureText(text).width;
+    const pad = 6;
+    const W2 = canvas.width, H2 = canvas.height;
+    const half = align === 'center' ? tw / 2 : 0;
+    const left = align === 'right' ? tw : half;
+    const right = align === 'left' ? tw : half;
+    if (pp.x - left < pad) pp.x = pad + left;
+    if (pp.x + right > W2 - pad) pp.x = W2 - pad - right;
+    if (pp.y < pad + 8) pp.y = pad + 8;
+    if (pp.y > H2 - pad) pp.y = H2 - pad;
     ctx.textAlign = align;
     ctx.textBaseline = 'middle';
     /* a label has to stay legible where it lands: over the black background and over the
