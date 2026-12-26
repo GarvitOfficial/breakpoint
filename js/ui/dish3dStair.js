@@ -61,9 +61,20 @@ export function createDish3DStair(canvas, opts = {}) {
     });
   }
 
+  /* A canvas stacked in the dive is still "intersecting" while its stage sits at opacity
+     zero, so intersection alone kept this one drawing through every other rung. Only the
+     stage that is actually being looked at draws. */
+  function stageOn(el) {
+    if (document.hidden) return false;
+    const st = el.closest ? el.closest('.dive-stage') : null;
+    if (!st) return true;
+    const o = parseFloat(st.style.opacity || '1');
+    return o > 0.2;
+  }
+
   function loop() {
     raf = requestAnimationFrame(loop);
-    if (!visible) return;
+    if (!visible || !stageOn(canvas)) return;
     draw();
   }
 
