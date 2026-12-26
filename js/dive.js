@@ -100,9 +100,13 @@ export function createDive(opts = {}) {
        lose a press. A press is exactly one toggle. */
     if (!svg.dataset.wired) {
       svg.dataset.wired = '1';
-      svg.addEventListener('click', (e) => {
+      /* a press is read on pointerdown: the click event needs a stable node under the
+         pointer, and the press rebuilds the pack, so four fast clicks used to land as two
+         doses. pointerdown fires before the rebuild, once per press. */
+      svg.addEventListener('pointerdown', (e) => {
         const el = e.target.closest && e.target.closest('.blister');
         if (!el) return;
+        e.preventDefault();
         toggleBlister(Number(el.dataset.i), el);
       });
       svg.addEventListener('keydown', (e) => {
@@ -228,16 +232,24 @@ export function createDive(opts = {}) {
       /* text must not zoom: the copy fades out as soon as its level starts to grow, so a
          headline is never seen at 1.7x and clipped at the frame edge. */
       const copyFade = Math.max(0, 1 - Math.max(0, d) / 0.22);
-      el.querySelectorAll('.hero-copy, .dive-caption').forEach((c) => {
+      el.querySelectorAll('.hero-copy, .dive-caption, .plate-receipt').forEach((c) => {
         /* a caption on a 3D level is held at partial opacity: fading it to zero left the
            right half of the frame empty for most of the level's scroll */
-        const floor = (i >= 1 && c.classList.contains('dive-caption')) ? 0.55 : 0;
+        /* the receipt is the result, not caption: it never fades below full strength */
+        const floor = c.classList.contains('plate-receipt') ? 1 : ((i >= 1 && c.classList.contains('dive-caption')) ? 0.55 : 0);
         c.style.opacity = Math.max(floor, copyFade).toFixed(3);
       });
       el.style.zIndex = String(20 - Math.round(Math.abs(d) * 3));
     });
 
-    const idx = k;
+    /* the label follows the stage with the most opacity, not the floor of s: at p 0.87 the
+       cell was already on screen while the rail still read "One colony" */
+    let idx = k;
+    let bestOp = -1;
+    stages.forEach((el, i) => {
+      const op = parseFloat(el.style.opacity || '0');
+      if (op > bestOp) { bestOp = op; idx = i; }
+    });
     if (idx !== lastIdx) {
       lastIdx = idx;
       const st = stages[idx];
