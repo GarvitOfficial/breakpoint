@@ -1281,3 +1281,16 @@ h1, .stage-pack h1 { font-size: clamp(38px, 5vw, var(--t-h1)); }
   color: rgba(246, 243, 234, .68); max-width: 34ch;
 }
 .plate-receipt[hidden] { display: none; }
+
+/* ── the verdict reads as a result, not as more caption ──────────────────────
+   It sat under three lines of paragraph in the same dim 13px as the prose. A rule
+   above it, the label it already had, and full-contrast ink at a step up in size. */
+.verdict-compact { border-top: 1px solid var(--line-2); padding-top: 14px; }
+.verdict-compact .verdict-text { font-size: 14px; line-height: 1.55; color: var(--ink); max-width: 62ch; }
+.verdict-compact .verdict-head h3 { color: var(--ink); }
+@media (max-width: 900px) { .verdict-compact .verdict-text { font-size: 13px; } }
+
+/* the pack readout broke inside a clause and left "15" alone on a line: it breaks between
+   the two clauses now, never inside one */
+.pack-readout { flex-wrap: wrap; row-gap: 2px; }
+.pack-readout .pack-count, .pack-readout .pack-derived { white-space: nowrap; }
