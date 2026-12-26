@@ -1622,7 +1622,11 @@ function init() {
       scaleBar: false, showZoneLabels: false,
       /* the object owns the frame: it floats on the dark ground instead of sitting in a
          cream box, lit from one side */
-      bgTop: '#11171d', bgBot: '#070a0e', fogColor: [10, 14, 19], floorGrid: false, pool: false
+      bgTop: '#11171d', bgBot: '#070a0e', fogColor: [10, 14, 19], floorGrid: false, pool: false,
+      /* the hero is 510 px wide on a dark ground: the fog pass costs about 1,800 quads of
+         colour mixing a frame and the far edge it softens is a few pixels of a small
+         object, so the hero draws without it */
+      fog: false
     });
     /* fit the object's bounding box into the card with five percent of the frame as margin,
        rather than a radius guess that let the pale end run off the right edge mid-terrace.
