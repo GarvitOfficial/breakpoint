@@ -27,6 +27,7 @@ export function createDish3D(canvas, opts = {}) {
     autoSpin: opts.autoSpin ?? 0
   });
   let flat = opts.flat ?? false;
+  let tallVy = scene.cam.vy;
 
   let sim = null;
   let frame = 0;
@@ -156,9 +157,14 @@ function stageOn(el) {
       scene.cam.yaw = v ? FLAT_CAM.yaw : TALL_CAM.yaw;
       scene.cam.pitch = v ? FLAT_CAM.pitch : TALL_CAM.pitch;
       scene.cam.distance = v ? FLAT_CAM.distance : TALL_CAM.distance;
+      /* the plan view is centred in the frame; the anchored height is for the default view */
+      scene.cam.vy = v ? 0.50 : tallVy;
       lastKey = '';
     },
     isFlat() { return flat; },
+    /* the vertical anchor for the default view, solved from the object's drawn extent so
+       the plate can fill its card without the bottom of it going over the edge */
+    setVy(v) { tallVy = v; if (!flat) scene.cam.vy = v; lastKey = ''; },
     setSim,
     setFrame,
     replay() { frame = 0; playing = true; last = performance.now(); lastKey = ''; },
