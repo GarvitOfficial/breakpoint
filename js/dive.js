@@ -191,7 +191,9 @@ export function createDive(opts = {}) {
      it a four-level zoom reads as a scroll; with it, it reads as a microscope. */
   stages.forEach((s, i) => {
     const b = document.createElement('button');
-    b.setAttribute('aria-label', `${s.dataset.label}, ${s.dataset.unit}`);
+    /* the button's own text is its name: a label that repeats it in a different case is
+       what axe reports as a label-content-name mismatch, and a duplicated name is a trap
+       to maintain. The visible text is already the whole name. */
     b.innerHTML = `<span class="rail-dot"></span><span class="rail-meta"><span class="rail-name">${s.dataset.label}</span><span class="rail-unit">${s.dataset.unit}</span></span>`;
     b.addEventListener('click', () => {
       const top = section.offsetTop + (i / (stages.length - 1)) * (section.offsetHeight - window.innerHeight);
