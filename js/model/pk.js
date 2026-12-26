@@ -44,11 +44,23 @@ export function concentrationAt(drug, doseTimesH, doseMg, t) {
  * @param {number} opts.adherence 0-1, probability that a scheduled dose is taken
  * @param {() => number} [opts.random] deterministic PRNG so a shared link reproduces a run
  */
-export function buildSchedule({ intervalH, durationD, adherence = 1, random = Math.random }) {
+export function buildSchedule({ intervalH, durationD, adherence = 1, random = Math.random, pattern = null }) {
   const times = [];
   const totalH = durationD * 24;
-  for (let t = 0; t < totalH - 1e-9; t += intervalH) {
-    if (adherence >= 1 || random() < adherence) times.push(t);
+  const slots = Math.max(1, Math.ceil(totalH / intervalH));
+  for (let i = 0; i < slots; i++) {
+    const t = i * intervalH;
+    if (t >= totalH - 1e-9) break;
+    let take;
+    if (pattern && pattern.length) {
+      /* the foil is the record: the pressed set is mapped onto this schedule by position,
+         so the doses the reader left in the pack are the doses the model leaves out */
+      const j = slots === 1 ? 0 : Math.round((i / (slots - 1)) * (pattern.length - 1));
+      take = !!pattern[j];
+    } else {
+      take = adherence >= 1 || random() < adherence;
+    }
+    if (take) times.push(t);
   }
   return times;
 }

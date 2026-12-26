@@ -31,11 +31,12 @@ export function simulate(cfg = {}) {
   const seed = cfg.seed ?? 12345;
 
   const random = makeRandom(seed);
-  const schedule = buildSchedule({ intervalH, durationD, adherence, random });
+  const pattern = Array.isArray(cfg.dosePattern) && cfg.dosePattern.length ? cfg.dosePattern : null;
+  const schedule = buildSchedule({ intervalH, durationD, adherence, random, pattern });
   const comboDose = cfg.comboDoseMg ?? (comboDrug ? comboDrug.doseMg : 0);
   const comboInterval = cfg.comboIntervalH ?? (comboDrug ? comboDrug.intervalH : 24);
   const comboSchedule = comboDrug
-    ? buildSchedule({ intervalH: comboInterval, durationD, adherence, random })
+    ? buildSchedule({ intervalH: comboInterval, durationD, adherence, random, pattern })
     : [];
 
   const dt = SIM.dtHours;
@@ -211,7 +212,7 @@ export function simulate(cfg = {}) {
   const endState = classify({ finalTotal, finalActive: out.active[out.active.length - 1], clearanceH, relapseH, peakTotal });
 
   return {
-    config: { ...cfg, drugKey: drug.key, doseMg, intervalH, durationD, adherence, comboKey: comboDrug ? comboDrug.key : null, comboDoseMg: comboDose, comboIntervalH: comboInterval, horizonDays, inoculum, seed },
+    config: { ...cfg, drugKey: drug.key, doseMg, intervalH, durationD, adherence, pattern, comboKey: comboDrug ? comboDrug.key : null, comboDoseMg: comboDose, comboIntervalH: comboInterval, horizonDays, inoculum, seed },
     drug,
     comboDrug,
     schedule,
