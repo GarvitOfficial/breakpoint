@@ -29,7 +29,15 @@ const SNAPSHOT_H = 6;     // hours between stored frames
 const HORIZON_H = 12 * 24;
 const SPREAD_PER_H = 0.09;
 
-export function simulatePlate(cfg = {}) {
+/* The plate is 1153 time steps of an 840-cell grid, about 165 ms of arithmetic, and it
+   used to be one uninterruptible task 80 ms after the page went interactive: exactly the
+   moment a reader starts scrolling. plateRun is the same loop as a resumable generator, so
+   the page can take it in ~14 ms slices and paint between them; simulatePlate drains it in
+   one go for every caller that wants the finished plate. Same arithmetic, same order of
+   operations, same numbers. */
+const PLATE_SLICE_STEPS = 96;
+
+export function* plateRun(cfg = {}) {
   const drug = DRUGS[cfg.drugKey] || DRUGS.ciprofloxacin;
   const seed = cfg.seed ?? 4242;
   const random = makeRandom(seed);
@@ -118,7 +126,11 @@ export function simulatePlate(cfg = {}) {
   const dN = new Float64Array(CELLS * GENO);
   let seeded = false;
 
+  /* the setup above is its own ~30 ms; give it back to the page before the first slice */
+  yield;
+
   for (let step = 0; step <= steps; step++) {
+    if (step > 0 && step % PLATE_SLICE_STEPS === 0) yield;
     const t = step * DT;
 
     if (seedEvent && !seeded && t >= (seedEvent.tH ?? 0)) {
@@ -226,6 +238,13 @@ export function simulatePlate(cfg = {}) {
   }
 
   return { COLS, ROWS, CELLS, ZONES, zoneOf, concOf, cellZone, cellConc, inside, radial, times, frames, drug, mic, fold, cfg };
+}
+
+export function simulatePlate(cfg = {}) {
+  const run = plateRun(cfg);
+  let step = run.next();
+  while (!step.done) step = run.next();
+  return step.value;
 }
 
 function snapshot(Ns, Ds, concOf, zoneOf, mic, mic0) {
