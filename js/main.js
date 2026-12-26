@@ -538,9 +538,13 @@ function onDishFrame(info) {
   const day = $('dishDay');
   const resEl = $('dishRes');
   const micEl = $('dishMic');
-  if (day) day.textContent = info.day.toFixed(1);
-  if (resEl) resEl.textContent = `${Math.round(total > 0 ? (res / total) * 100 : 0)}%`;
-  if (micEl) micEl.textContent = `${spatial.ZONES[front]}× MIC`;
+  /* the row is the plate model's own run, so it says so before it has one: a plate that
+     has not advanced is not a plate that reached 0% resistance, and printing 0% beside the
+     lab's 34.9% verdict made two runs read as one contradiction */
+  const started = info.day > 0.05;
+  if (day) day.textContent = started ? info.day.toFixed(1) : 'not run yet';
+  if (resEl) resEl.textContent = started ? `${Math.round(total > 0 ? (res / total) * 100 : 0)}%` : '';
+  if (micEl) micEl.textContent = started ? `${spatial.ZONES[front]}× MIC` : '';
 }
 
 /* what is living in one site of the plate: the numbers the colour and the height stand for */
