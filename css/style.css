@@ -557,6 +557,9 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 .hud-label { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
 .hud-value { font-family: var(--mono); font-size: 20px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .hud-actions { margin-left: auto; display: flex; gap: 4px; }
+/* the day/resistant/front row is the plate model's own run; the verdict panel beside it
+   is the lab model's, and the two do not have to agree. Say whose numbers they are. */
+.hud-note { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); align-self: flex-end; padding-bottom: 3px; }
 .dish3d-foot { display: flex; justify-content: space-between; gap: 20px; padding: 10px 18px 0; flex-wrap: wrap; }
 .dish3d-note { font-size: 12px; color: var(--muted); margin: 0; max-width: 62ch; }
 .dish3d-loading[hidden] { display: none !important; }
@@ -569,6 +572,7 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 @media (max-width: 700px) {
   /* the card is the plate's own band plus the HUD: at 380 the HUD took 43% of it */
   #dishCanvas { height: 320px; }
+  .hud-note { display: none; }
   .dish3d-hud { gap: 16px; padding: 10px 12px; }
   .hud-value { font-size: 15px; }
 }
@@ -1343,7 +1347,10 @@ h1, .stage-pack h1 { font-size: clamp(38px, 5vw, var(--t-h1)); }
    little height so the words fit under it (measured: caption bottom 806 in an 847 frame) */
 @media (min-width: 901px) {
   .stage-cell svg { width: min(74vw, 68vh); }
-  .stage-cell .dive-caption p { font-size: 13.5px; line-height: 1.5; }
+  /* the 30ch cap survives the stage override, so at 13.5px the column was 209 px wide and
+     the copy stacked twelve lines instead of six, with the last paragraph 36 px under the
+     bottom of the frame: the caption column is the width of its card here */
+  .stage-cell .dive-caption p { font-size: 13.5px; line-height: 1.5; max-width: none; }
 }
 
 /* the caption on a 3D level is held at partial opacity in js/dive.js, so the frame is never
