@@ -24,7 +24,8 @@ export function createDish3D(canvas, opts = {}) {
     distance: opts.distance ?? TALL_CAM.distance,
     fov: opts.fov ?? 1.0,
     vy: opts.vy ?? 0.54,
-    autoSpin: opts.autoSpin ?? 0
+    autoSpin: opts.autoSpin ?? 0,
+    dpr: opts.dpr
   });
   let flat = opts.flat ?? false;
   let tallVy = scene.cam.vy;
@@ -38,6 +39,7 @@ export function createDish3D(canvas, opts = {}) {
   let onPick = null;
   let visible = true;
   let lastKey = '';
+  let lastDraw = 0;
 
   const W = 3.0;
   const D = 1.45;
@@ -71,6 +73,10 @@ function stageOn(el) {
   function render(now) {
     raf = requestAnimationFrame(render);
     if (!sim || !visible || !stageOn(canvas) || !sim.frames || !sim.frames.length) return;
+    /* the hero turns at a fraction of a degree per frame: drawing it sixty times a second
+       costs the page its frame budget for a motion nobody can see the difference in */
+    if (opts.fps && now - lastDraw < 1000 / opts.fps - 1) return;
+    lastDraw = now;
 
     const dt = now - last;
     last = now;
