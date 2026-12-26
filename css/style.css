@@ -1179,7 +1179,10 @@ p a, li a, .src-note a, .section-sub a, .verdict-text a, dd a {
 
 /* the fixed scale rail sat on top of the body paragraph in the deep stages: the copy keeps
    its width and the rail moves out of its line box */
-.dive-stage .dive-caption { padding-right: 120px; max-width: 44ch; }
+/* the 120 px was there to keep the words off the scale rail; the rail sits at the bottom
+   left of the art cell now, so the padding was stealing 120 px for nothing and the receipt
+   was set four lines deep in a card with 260 px of empty width beside it */
+.dive-stage .dive-caption { padding-right: 0; max-width: 64ch; }
 @media (max-width: 900px) {
   .dive-stage .dive-caption { padding-right: 0; }
 }
@@ -1351,7 +1354,7 @@ h1, .stage-pack h1 { font-size: clamp(38px, 5vw, var(--t-h1)); }
 /* the receipt for the Run click: quiet, in the caption's own voice, no card and no border */
 .plate-receipt {
   margin: 10px 0 0; font-size: 12.5px; line-height: 1.45;
-  color: rgba(246, 243, 234, .68); max-width: 34ch;
+  color: rgba(246, 243, 234, .68); max-width: 56ch;
 }
 .plate-receipt[hidden] { display: none; }
 
@@ -1431,7 +1434,7 @@ h1, .stage-pack h1 { font-size: clamp(38px, 5vw, var(--t-h1)); }
 .plate-receipt {
   display: block; min-height: 96px;
   font-family: var(--serif); font-size: 21px; line-height: 1.3; font-weight: 400;
-  color: #f6f3ea; margin: 0 0 12px; max-width: 30ch; order: -1;
+  color: #f6f3ea; margin: 0 0 12px; max-width: 56ch; order: -1;
 }
 .plate-receipt strong { font-weight: 700; }
 .plate-receipt .receipt-nums {
