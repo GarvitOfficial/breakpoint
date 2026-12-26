@@ -984,6 +984,13 @@ function setTab(name) {
     if (result) renderAll(playhead);
     if (landscape) drawLandscape();
   });
+  /* first open of the landscape tab: solve the map now, in the same small chunks */
+  if (name === 'landscape' && landscapePending && !landscapeBusy) {
+    const sig = landscapePending;
+    landscapePending = '';
+    clearTimeout(landscapeTimer);
+    landscapeTimer = setTimeout(() => runLandscape(sig), 0);
+  }
 }
 
 /* ───────────────────────────── playback ───────────────────────────── */
@@ -1041,6 +1048,7 @@ const LANDSCAPE_INTERVALS = [6, 8, 12, 24];
 
 let landscapeTimer = null;
 let landscapeSignature = '';
+let landscapePending = '';
 
 function scheduleLandscape() {
   /* the signature has to include everything the run depends on: a landscape built
@@ -1055,6 +1063,15 @@ function scheduleLandscape() {
   if (sig === landscapeSignature && landscape && !landscapeBusy) {
     drawLandscape();
     updateLandscapeNote();
+    return;
+  }
+  /* the map is forty full in-host runs, about half a second of main thread, and it is
+     behind a tab most readers never open. It used to be solved at load, inside the one
+     window where the reader is forming an impression of the page; it is solved when the
+     tab is first opened instead, and the panel shows its own "mapping" line while it
+     runs. Opening the tab again with the same inputs draws the map that is already there. */
+  if (currentTab !== 'landscape') {
+    landscapePending = sig;
     return;
   }
   landscapeTimer = setTimeout(() => runLandscape(sig), 320);
