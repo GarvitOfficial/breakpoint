@@ -1625,6 +1625,15 @@ function init() {
   diveDish.setSim(diveSim);
   dive = createDive({
     dish: diveDish,
+    /* the hero's second button loads the course that tells the story, by clicking the
+       preset itself so there is one code path for "apply this course" */
+    onGaps: () => {
+      /* stand the cold-load guard down first: the preset click renders, and a render that
+         still believes nothing has been run writes the placeholder instead of the verdict */
+      cold = false;
+      const b = document.querySelector('.preset[data-preset="gaps"]');
+      if (b) b.click();
+    },
     onRun: (r) => {
       /* the reader pressed Run: that is a run, so the cold-load guard stands down here.
          The initial compute at the bottom of this function does not come through onRun,
