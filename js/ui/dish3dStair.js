@@ -17,6 +17,13 @@ export function createDish3DStair(canvas, opts = {}) {
     distance: opts.distance ?? 3.7,
     fov: opts.fov ?? 0.88,
     vy: opts.vy ?? 0.44,
+    /* the camera used to look at the horizon (y 0.45) while the group it is framing runs
+       from the underside of the slab to the top of the tallest colony, so the plate sat at
+       the bottom of its band: 127 px of headroom above it and 0 px below. It now looks at
+       the group's own midline. Both the opening view and the double-click reset read it
+       from the same value, so they cannot drift apart. */
+    targetY: opts.targetY ?? -0.084,
+    target: [0, opts.targetY ?? -0.084, 0],
     autoSpin: opts.autoSpin ?? 0.028
   });
 
