@@ -304,6 +304,17 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 .metrics dd small { font-size: 11px; color: var(--muted); font-family: var(--sans); display: block; margin-top: 2px; letter-spacing: 0; }
 .metrics dd.is-good { color: #1d6b4f; }
 .metrics dd.is-bad { color: #93301c; }
+/* the whole tile carries the verdict, and one plain sentence says what it means */
+.metrics > div.is-good-tile { box-shadow: inset 3px 0 0 #2f7e72; }
+.metrics > div.is-bad-tile { box-shadow: inset 3px 0 0 #a8321f; }
+.metrics > div.is-warn-tile { box-shadow: inset 3px 0 0 #d9a441; }
+.metric-gloss {
+  margin: 8px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--muted);
+  border-top: 1px solid var(--line); padding-top: 7px;
+}
+.preset { display: grid; gap: 2px; text-align: left; }
+.preset-name { font-weight: 600; }
+.preset-note { font-size: 11px; color: var(--muted); line-height: 1.35; }
 
 /* ── landscape ─────────────────────────────────────────────────────────── */
 .landscape { margin-top: clamp(40px, 5vw, 64px); }
@@ -460,6 +471,25 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
   border-radius: var(--radius); box-shadow: var(--shadow); padding: 0 0 14px; overflow: hidden;
 }
 #dishCanvas { width: 100%; height: 560px; display: block; touch-action: pan-y; }
+/* the cell readout: one site of the plate, opened by clicking it */
+.cell-card {
+  position: absolute; left: 18px; bottom: 18px; z-index: 4; width: 246px;
+  background: rgba(255,255,255,.97); border: 1px solid var(--line);
+  border-radius: 12px; box-shadow: 0 10px 30px rgba(20,26,32,.14);
+  padding: 12px 14px 12px;
+}
+.cell-card-title { margin: 0 0 8px; font-family: var(--serif); font-size: 15px; letter-spacing: -.01em; }
+.cell-card-body { margin: 0 0 10px; display: grid; gap: 4px; }
+.cell-card-body > div { display: flex; justify-content: space-between; gap: 10px; font-size: 11.5px; }
+.cell-card-body dt { color: var(--muted); margin: 0; }
+.cell-card-body dd { margin: 0; color: var(--ink); font-variant-numeric: tabular-nums; }
+.cell-card-x {
+  position: absolute; top: 6px; right: 8px; border: 0; background: none;
+  font-size: 16px; line-height: 1; color: var(--faint); cursor: pointer; padding: 2px 4px;
+}
+.cell-card .btn { width: 100%; }
+@media (max-width: 700px) { .cell-card { left: 10px; right: 10px; bottom: 10px; width: auto; } }
+
 .dish3d-hud {
   position: absolute; top: 0; left: 0; right: 0; z-index: 3;
   display: flex; align-items: center; gap: 28px; padding: 12px 18px;
@@ -525,6 +555,24 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 #diveDish { width: 100%; height: auto; max-height: 70vh; aspect-ratio: 1.24; touch-action: pan-y; }
 #colonyCanvas { width: 100%; height: auto; max-height: 68vh; aspect-ratio: 1.1; touch-action: pan-y; }
 .dive-hint { font-size: 12px; color: var(--faint); margin-top: 12px; letter-spacing: .02em; }
+.hero-plate {
+  position: relative; border-radius: 14px; overflow: hidden;
+  background: radial-gradient(120% 100% at 30% 0%, #f7f5ef 0%, #e7e3d9 100%);
+  box-shadow: inset 0 0 0 1px rgba(20,26,32,.07), 0 18px 40px -28px rgba(20,26,32,.5);
+  pointer-events: auto;
+}
+#heroPlate { width: 100%; height: 260px; display: block; cursor: grab; touch-action: pan-y; }
+.hero-plate-cap {
+  position: absolute; left: 14px; top: 10px; margin: 0;
+  font-size: 10px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted);
+  pointer-events: none;
+}
+@media (max-width: 900px) { #heroPlate { height: 190px; } }
+.hero-onboard { font-size: 13.5px; color: var(--muted); max-width: 46ch; margin: 16px 0 0; line-height: 1.5; }
+.section-claim {
+  font-size: 15px; color: var(--ink-2); max-width: 62ch; margin: 10px 0 0;
+  padding-left: 14px; border-left: 2px solid var(--line);
+}
 .dive-caption p { font-size: 15px; color: var(--ink-2); max-width: 30ch; }
 .dive-caption strong { font-family: var(--serif); font-size: 22px; font-weight: 600; letter-spacing: -.01em; display: block; margin-bottom: 10px; color: var(--ink); }
 
@@ -540,9 +588,25 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 .dive-scale-rule { display: block; width: 56px; height: 1px; background: var(--line-2); position: relative; }
 .dive-scale-rule::before, .dive-scale-rule::after { content: ""; position: absolute; top: -3px; width: 1px; height: 7px; background: var(--line-2); }
 .dive-scale-rule::before { left: 0; } .dive-scale-rule::after { right: 0; }
-.dive-rail { position: absolute; right: clamp(14px, 3vw, 36px); top: 50%; transform: translateY(-50%); z-index: 30; display: grid; gap: 12px; }
-.dive-rail button { width: 9px; height: 9px; border-radius: 50%; border: 1px solid #c9c4b8; background: transparent; padding: 0; cursor: pointer; transition: all .25s; }
-.dive-rail button.on { background: var(--accent); border-color: var(--accent); transform: scale(1.4); }
+.dive-rail {
+  position: absolute; right: clamp(14px, 3vw, 36px); top: 50%; transform: translateY(-50%);
+  z-index: 30; display: grid; gap: 14px; align-items: start;
+}
+.dive-rail button {
+  display: flex; align-items: center; gap: 9px; border: 0; background: none; padding: 0;
+  cursor: pointer; text-align: right; color: var(--muted); transition: color .25s;
+}
+.dive-rail .rail-dot {
+  width: 7px; height: 7px; border-radius: 50%; border: 1px solid #c9c4b8;
+  background: transparent; transition: all .25s; flex: none; order: 2;
+}
+.dive-rail .rail-meta { display: grid; gap: 1px; justify-items: end; }
+.dive-rail .rail-name { font-size: 10px; letter-spacing: .06em; text-transform: uppercase; opacity: 0; transition: opacity .25s; }
+.dive-rail .rail-unit { font-size: 10px; font-family: var(--mono); opacity: .55; }
+.dive-rail button.on { color: var(--ink); }
+.dive-rail button.on .rail-dot { background: var(--accent); border-color: var(--accent); transform: scale(1.35); }
+.dive-rail button.on .rail-name { opacity: 1; }
+.dive-rail button.on .rail-unit { opacity: 1; }
 
 @media (max-width: 900px) {
   .stage-pack { grid-template-columns: 1fr; gap: 18px; padding-top: 74px; align-content: center; }
@@ -553,4 +617,63 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
   .dive-caption p { max-width: none; }
   #pack { max-width: 420px; }
   .dive { height: 220vh; }
+}
+
+/* ── phones and touch ─────────────────────────────────────────────────────
+   Every rule here was measured at 390 wide with a real touch device. body has
+   overflow-x hidden, so anything that overflowed was clipped rather than
+   visible: these are the places where the clip hid a control. */
+
+/* the HUD sits over the canvas, so only its buttons may take the pointer */
+.dish3d-hud { pointer-events: none; }
+.dish3d-hud button, .dish3d-hud .hud-actions { pointer-events: auto; }
+
+@media (max-width: 860px) {
+  /* the masthead wraps instead of pushing Model and Sources off the edge */
+  header { flex-wrap: wrap; height: auto; row-gap: 4px; }
+  header .nav {
+    order: 3; width: 100%; flex-wrap: nowrap; overflow-x: auto;
+    gap: 18px; padding: 8px 0 2px; -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  header .nav::-webkit-scrollbar { display: none; }
+  header .btn-quiet { white-space: nowrap; }
+}
+
+@media (max-width: 900px) {
+  /* the action row runs past the viewport otherwise, which hides Replay and Reset */
+  .dish3d-hud { flex-wrap: wrap; gap: 8px 14px; padding: 10px 12px; }
+  .hud-actions { flex-wrap: wrap; width: 100%; gap: 6px; }
+  .hud-actions .btn { flex: 1 1 auto; justify-content: center; }
+
+  /* one column, and a canvas small enough that the caption is not clipped away */
+  .stage-dish, .stage-colony { grid-template-columns: 1fr; gap: 10px; align-content: center; padding-top: 64px; }
+  #diveDish { max-height: 42vh; }
+  #colonyCanvas { max-height: 40vh; }
+  .dive-caption strong { font-size: 17px; }
+  .dive-caption p { font-size: 13px; max-width: none; }
+  .stage-cell svg { width: 94vw; }
+}
+
+@media (pointer: coarse) {
+  /* 44px minimum on anything a thumb has to hit */
+  header .nav a, .presets button, .segmented button, .rail-block label,
+  .wave-tools button, .dive-hint, .cell-card .btn {
+    min-height: 44px; display: inline-flex; align-items: center;
+  }
+  /* the dot stays small; the target around it does not. A 44px disc floating over the
+     hero at phone width covered the copy, so the hit area is transparent padding. */
+  .dive-rail { gap: 0; right: 6px; }
+  .dive-rail .rail-meta { display: none; }
+  .dive-rail button {
+    width: 44px; height: 44px; border: 0; background: transparent; position: relative;
+  }
+  .dive-rail button::before {
+    content: ''; position: absolute; inset: 17px; border-radius: 50%;
+    border: 1px solid #c9c4b8; background: transparent; transition: all .25s;
+  }
+  .dive-rail button.on { background: transparent; transform: none; }
+  .dive-rail button.on::before { background: var(--accent); border-color: var(--accent); }
+  input[type="range"] { height: 44px; }
+  .cell-card-x { min-width: 44px; min-height: 44px; }
 }
