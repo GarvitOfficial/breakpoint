@@ -26,6 +26,9 @@ export function createDive(opts = {}) {
 
   // start three days into a course, one dose missed: the state almost everyone is in
   const taken = new Array(TOTAL).fill(false);
+  /* how many doses this regimen actually schedules: the foil always has fifteen slots,
+     but a once-daily course fills only one of them per day */
+  let scheduledSlots = TOTAL;
   [0, 1, 2, 3, 4, 5, 6, 8].forEach((i) => { taken[i] = true; });
 
   const PAD_X = 150;
@@ -79,6 +82,7 @@ export function createDive(opts = {}) {
       const { x, y } = blisterPos(i);
       const isTaken = taken[i];
       parts.push(`<g class="blister ${isTaken ? 'is-taken' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="${DAY_NAMES[Math.floor(i / COLS)]} ${DOSE_NAMES[i % COLS]} ${isTaken ? 'taken' : 'still in the pack'}">
+        <circle cx="${x}" cy="${y}" r="24" fill="transparent" stroke="none"/>
         <circle cx="${x}" cy="${y}" r="30" fill="url(#dome2)" stroke="#cbc6ba" stroke-width="1.4"/>
         ${isTaken
           ? `<circle cx="${x}" cy="${y}" r="20" fill="url(#hole)"/>
@@ -91,17 +95,32 @@ export function createDive(opts = {}) {
     }
     svg.innerHTML = parts.join('');
 
-    svg.querySelectorAll('.blister').forEach((el) => {
-      const toggle = () => {
-        const i = Number(el.dataset.i);
-        taken[i] = !taken[i];
-        anchorAt(el);
-        buildPack();
-        updateReadout();
-      };
-      el.addEventListener('click', toggle);
-      el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
-    });
+    /* one delegated handler on the svg, not one per blister: buildPack() replaces every
+       blister on each press, so per-element listeners could fire twice for one tap and
+       lose a press. A press is exactly one toggle. */
+    if (!svg.dataset.wired) {
+      svg.dataset.wired = '1';
+      svg.addEventListener('click', (e) => {
+        const el = e.target.closest && e.target.closest('.blister');
+        if (!el) return;
+        toggleBlister(Number(el.dataset.i), el);
+      });
+      svg.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const el = e.target.closest && e.target.closest('.blister');
+        if (!el) return;
+        e.preventDefault();
+        toggleBlister(Number(el.dataset.i), el);
+      });
+    }
+  }
+
+  function toggleBlister(i, el) {
+    if (!Number.isInteger(i) || i < 0 || i >= TOTAL) return;
+    taken[i] = !taken[i];
+    if (el) anchorAt(el);
+    buildPack();
+    updateReadout();
   }
 
   function regimen() {
@@ -116,17 +135,20 @@ export function createDive(opts = {}) {
   function updateReadout() {
     const left = TOTAL - taken.filter(Boolean).length;
     const r = regimen();
+    const slots = Math.min(TOTAL, scheduledSlots);
     countEl.textContent = `${left} of ${TOTAL} left`;
-    /* one denominator, not two: the percentage and the fraction have to count the same
-       things, and the prescription is fifteen doses */
+    /* one denominator, not two: the fraction and the percentage count the same doses,
+       and that is the number the model was given, not the fifteen slots on the foil */
     derivedEl.textContent = r.popped > 0
-      ? `${r.days} days · ${r.popped} of ${TOTAL} doses taken · ${Math.round(r.adherence * 100)}%`
+      ? `${r.days} days · ${r.popped} of ${slots} doses taken · ${Math.round((r.popped / slots) * 100)}%`
       : `${r.days} days · none taken`;
   }
 
   /* the point the zoom grows out of: the blister that was just pressed, in viewport
      coordinates, so the hole expands into the plate instead of the hero scaling about
      its own centre. */
+  let lastPress = -1;
+
   function anchorAt(el) {
     const r = el.getBoundingClientRect();
     const sr = section.getBoundingClientRect();
@@ -164,14 +186,22 @@ export function createDive(opts = {}) {
        40% opacity mid-dive, which read as a cross-dissolve rather than a zoom. */
     const k = Math.min(stages.length - 1, Math.floor(s));
     const t = Math.min(1, Math.max(0, s - k));
-    const XFADE = 0.3;
-    /* hold the current level for 70% of its span, then hand over in the last 30% */
-    const handover = Math.min(1, Math.max(0, (t - (1 - XFADE)) / XFADE));
+    const XFADE = 0.22;
+    /* A handover is a cut, not a dissolve: the outgoing level drops to zero across the
+       first half of the gap and the incoming one only starts once it is gone, so two
+       layers of text are never legible at the same time. */
+    const h = Math.min(1, Math.max(0, (t - (1 - XFADE)) / XFADE));
+    const handover = h;
+    /* the descent starts at the blister the reader pressed, not at a fixed point */
+    if (lastPress >= 0 && s < 1.2) {
+      const bl = section.querySelector(`.blister[data-i="${lastPress}"]`);
+      if (bl) anchorAt(bl);
+    }
     stages.forEach((el, i) => {
       const d = s - i;
       let opacity = 0;
-      if (i === k) opacity = 1 - handover;
-      else if (i === k + 1) opacity = handover;
+      if (i === k) opacity = Math.max(0, 1 - h * 2);
+      else if (i === k + 1) opacity = Math.max(0, h * 2 - 1);
       /* the deepest levels are already drawn at full frame, so they must not grow past
          it: past ~1.35 the dish and the cell simply overflow the viewport */
       const cap = i >= stages.length - 1 ? 0.35 : 0.9;
@@ -233,6 +263,22 @@ export function createDive(opts = {}) {
     });
   }
 
+  /* the pack has to show the doses the model actually gave, not a pattern of its own:
+     setTaken() stamps the run's own schedule onto the foil, so the blisters and the
+     curve can never describe two different courses. */
+  function setTaken(times, prescribed) {
+    for (let i = 0; i < TOTAL; i++) taken[i] = false;
+    for (const t of times) {
+      const day = Math.floor(t / 24);
+      const col = Math.min(COLS - 1, Math.round((t % 24) / (24 / COLS)));
+      const i = day * COLS + col;
+      if (i >= 0 && i < TOTAL) taken[i] = true;
+    }
+    scheduledSlots = Math.max(1, prescribed || times.length);
+    buildPack();
+    updateReadout();
+  }
+
   /* a preset is a state of the pack, not a separate control surface: when one is
      applied, the blisters move to match it so the object never disagrees with the run. */
   function setRegimen(days, adherence) {
@@ -252,5 +298,5 @@ export function createDive(opts = {}) {
     updateReadout();
   }
 
-  return { regimen, taken, setRegimen };
+  return { regimen, taken, setRegimen, setTaken };
 }

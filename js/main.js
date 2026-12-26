@@ -30,31 +30,31 @@ const PRESETS = [
     id: 'standard',
     label: 'Standard course',
     note: 'Ciprofloxacin 500 mg twice daily for a week, every dose taken.',
-    cfg: { drugKey: 'ciprofloxacin', doseMg: 500, intervalH: 12, durationD: 7, adherence: 1, comboKey: 'none', inoculum: 1e7, seed: 4242 }
+    cfg: { drugKey: 'ciprofloxacin', doseMg: 500, intervalH: 12, durationD: 7, adherence: 1, comboKey: 'none', inoculum: 1e7, plasmidSeed: 0, seed: 4242 }
   },
   {
     id: 'missed',
     label: 'Missed doses',
     note: 'The same prescription, half the doses forgotten.',
-    cfg: { drugKey: 'ciprofloxacin', doseMg: 500, intervalH: 12, durationD: 7, adherence: 0.5, comboKey: 'none', inoculum: 1e7, seed: 1 }
+    cfg: { drugKey: 'ciprofloxacin', doseMg: 500, intervalH: 12, durationD: 7, adherence: 0.5, comboKey: 'none', inoculum: 1e7, plasmidSeed: 0, seed: 1 }
   },
   {
     id: 'halfdose',
     label: 'Half dose',
     note: '250 mg every other day: enough to hold the wild type down, not enough to clear it.',
-    cfg: { drugKey: 'ciprofloxacin', doseMg: 250, intervalH: 48, durationD: 7, adherence: 1, comboKey: 'none', inoculum: 1e7, seed: 4242 }
+    cfg: { drugKey: 'ciprofloxacin', doseMg: 250, intervalH: 48, durationD: 7, adherence: 1, comboKey: 'none', inoculum: 1e7, plasmidSeed: 0, seed: 4242 }
   },
   {
     id: 'early',
     label: 'Stopped early',
     note: 'A full dose, but the course ends after two days.',
-    cfg: { drugKey: 'ciprofloxacin', doseMg: 500, intervalH: 12, durationD: 2, adherence: 1, comboKey: 'none', inoculum: 1e7, seed: 4242 }
+    cfg: { drugKey: 'ciprofloxacin', doseMg: 500, intervalH: 12, durationD: 2, adherence: 1, comboKey: 'none', inoculum: 1e7, plasmidSeed: 0, seed: 4242 }
   },
   {
     id: 'combo',
     label: 'Two drugs',
     note: '50 mg once daily, which fails alone, paired with gentamicin.',
-    cfg: { drugKey: 'ciprofloxacin', doseMg: 50, intervalH: 24, durationD: 7, adherence: 1, comboKey: 'gentamicin', inoculum: 1e7, seed: 4242 }
+    cfg: { drugKey: 'ciprofloxacin', doseMg: 50, intervalH: 24, durationD: 7, adherence: 1, comboKey: 'gentamicin', inoculum: 1e7, plasmidSeed: 0, seed: 4242 }
   },
   {
     id: 'plasmid',
@@ -281,6 +281,8 @@ function computeAndRender(full = true) {
     horizonDays: SIM.horizonDays
   });
   playhead = 1;
+  /* the foil shows the doses this run actually gave */
+  if (dive && result.schedule) dive.setTaken(result.schedule, Math.ceil(state.durationD * 24 / state.intervalH));
   scheduleSpatial();
   if (wave) {
     wave.setResult(result);
@@ -375,6 +377,13 @@ function renderAll(p, light = false) {
   if (!light) {
     const { layers, mechSeries } = derivedSeries(s);
     drawComposition($('chartComp'), { times: s.timeH, layers, progress: p });
+    const dormEl = $('compDorm');
+    if (dormEl) {
+      const total = s.total[idx] || 0;
+      const dorm = s.dormant[idx] || 0;
+      const share = total > 0 ? (dorm / total) * 100 : 0;
+      dormEl.textContent = `dormant ${share < 0.1 ? '<0.1' : share.toFixed(1)}%`;
+    }
     const bins = micDistribution(result, idx);
     drawHistogram($('chartMic'), { bins, highlightFold: result.series.micShift[idx] });
     drawMechanisms($('chartMech'), { times: s.timeH, series: mechSeries, progress: p });
@@ -558,6 +567,8 @@ function renderVerdict() {
   const n = narrative(result);
   $('verdictTitle').textContent = n.title;
   $('verdictText').textContent = n.text;
+  const sr = $('srStatus');
+  if (sr) sr.textContent = `Run finished. ${n.title} ${n.text}`;
   const bo = $('benchOutcome');
   if (bo) {
     bo.textContent = n.title;
@@ -566,7 +577,7 @@ function renderVerdict() {
 
   const tiles = [
     { k: 'Peak load', v: `${fmtNum(m.peakTotal)}`, s: 'CFU/mL', g: 'The highest the infection got. Above about 10⁷ the infection is at full strength.' },
-    { k: 'Resistance at day 14', v: `${(m.finalResistantFraction * 100).toFixed(1)}%`, s: 'of living cells', tone: m.finalResistantFraction > 0.1 ? 'bad' : m.finalResistantFraction > 0.01 ? 'warn' : 'good', g: m.finalResistantFraction > 0.1 ? 'A tenth or more of what survived is resistant. That is the population the next course has to beat.' : m.finalResistantFraction > 0.01 ? 'A small resistant minority came through. Small is how it starts.' : 'Almost everything that survived is still susceptible. The drug kept its advantage.' },
+    { k: 'Resistance at day 14', v: `${(m.finalResistantFraction * 100).toFixed(1)}%`, s: 'of actively growing cells', tone: m.finalResistantFraction > 0.1 ? 'bad' : m.finalResistantFraction > 0.01 ? 'warn' : 'good', g: m.finalResistantFraction > 0.1 ? 'A tenth or more of what survived is resistant. That is the population the next course has to beat.' : m.finalResistantFraction > 0.01 ? 'A small resistant minority came through. Small is how it starts.' : 'Almost everything that survived is still susceptible. The drug kept its advantage.' },
     { k: 'First mutant detected', v: m.resistanceFirstSeenH === null ? 'never' : `day ${(m.resistanceFirstSeenH / 24).toFixed(1)}`, s: '≥0.01% of cells', g: 'When a resistant variant first reached a detectable share. Early is worse: it has more time to be selected.' },
     { k: 'free AUC₂₄/MIC', v: Math.round(m.aucOverMic).toLocaleString(), s: 'target ≥ 125 · free drug, wild-type MIC', tone: m.aucOverMic >= 125 ? 'good' : 'bad', g: m.aucOverMic >= 125 ? `Total daily exposure against the wild-type MIC. Needs 125 or more; you are at ${Math.round(m.aucOverMic)}.` : `Total daily exposure against the wild-type MIC. Needs 125 or more; you are at ${Math.round(m.aucOverMic)}, short of it.` },
     { k: '%T>MIC', v: `${Math.round(m.fractionAboveMic * 100)}%`, s: 'target 50–70% of the course', tone: m.fractionAboveMic >= 0.5 ? 'good' : 'bad', g: m.fractionAboveMic >= 0.5 ? 'How much of the course the free drug stayed above the MIC. Half to seven tenths is the usual target.' : 'The free drug was above the MIC for less than half the course, so the bacteria had time to grow back between doses.' },
@@ -610,7 +621,7 @@ function narrative(r) {
   if (m.finalResistantFraction > 0.5) {
     return {
       title: 'Resistance won.',
-      text: `By day ${day14}, ${resPct}% of living cells carried an eightfold or greater MIC increase, mostly ${dominant}. The dose was enough to hold the wild type down and not enough to stop the mutants, which is exactly the mutant selection window: the drug did the selecting, not the curing.`
+      text: `By day ${day14}, ${resPct}% of actively growing cells carried an eightfold or greater MIC increase, mostly ${dominant}. The dose was enough to hold the wild type down and not enough to stop the mutants, which is exactly the mutant selection window: the drug did the selecting, not the curing.`
     };
   }
   if (m.finalResistantFraction > 0.05) {
@@ -752,6 +763,20 @@ function setTab(name) {
 
 function play() {
   if (playing) return;
+  /* Run means "run what is in the foil". The pressed set is the schedule, so it is read
+     here, at the moment of the press, and handed to the engine before anything animates. */
+  if (dive) {
+    const r = dive.regimen();
+    if (r) {
+      state.durationD = Math.max(1, Math.min(14, r.days));
+      state.adherence = r.adherence;
+      state.dosePattern = Array.isArray(r.taken) ? r.taken.slice() : null;
+      state.preset = null;
+      syncPresetActive();
+      syncControls();
+      computeAndRender(true);
+    }
+  }
   playing = true;
   const empty = $('stageEmpty');
   if (empty) empty.hidden = true;
@@ -982,7 +1007,7 @@ function renderValidation() {
         <div class="val-observed">
           ${r.observed.endState.toLowerCase()} · final ${fmtNum(r.observed.finalTotal)} CFU/mL ·
           peak resistance ${(r.observed.peakResistant * 100).toFixed(2)}%
-          ${r.observed.peakResistantComparison != null ? ` (monotherapy ${(r.observed.peakResistantComparison * 100).toFixed(2)}%)` : ''}
+          ${r.observed.finalTotalComparison != null ? ` (${r.observed.comparisonNote}: ${fmtNum(r.observed.finalTotalComparison)} CFU/mL)` : ''}
         </div>
       </div>`).join('')}`;
 }
@@ -1160,6 +1185,9 @@ function wire() {
   });
   $('adherence').addEventListener('input', (e) => {
     state.adherence = Number(e.target.value) / 100;
+    /* the slider reseeds the course; the foil then shows the doses the model actually
+       gave, so pressing Run afterwards runs the same set it is showing */
+    state.dosePattern = null;
     state.dosePattern = null;
     state.preset = null;
     syncPresetActive();
@@ -1196,7 +1224,19 @@ function wire() {
   document.querySelectorAll('.bench-tab').forEach((t) => {
     t.addEventListener('click', () => setTab(t.dataset.tab));
   });
+  /* the fixed Run bar belongs to the lab: on a phone it was floating over the hero
+     before the lab was ever reached */
+  const labSection = document.getElementById('lab');
+  if (labSection && 'IntersectionObserver' in window) {
+    new IntersectionObserver((entries) => {
+      for (const e of entries) document.body.classList.toggle('in-lab', e.isIntersecting);
+    }, { rootMargin: '-15% 0px -20% 0px' }).observe(labSection);
+  }
   sizeCanvases();
+  /* sizing a canvas resets its backing store, so everything drawn before this point is
+     gone: the first cold paint has to happen after the sizes are set, or the default tab
+     loads as an empty plot until something else triggers a redraw */
+  if (result) renderAll(playhead);
   $('playBtn').addEventListener('click', play);
   $('replayBtn').addEventListener('click', play);
   $('resetBtn').addEventListener('click', () => {
@@ -1385,6 +1425,13 @@ function init() {
     dark: true, bgTop: '#0a0f14', bgBot: '#0a0f14', fogColor: [10, 15, 20], floorGrid: false, pool: false
   });
   if ($('colonyCanvas')) createColony3D($('colonyCanvas'), { dark: true });
+  const fitPlates = () => {
+    /* the plate is 3.0 by 1.45 world units, so its radius is about 1.67: fitting that to
+       90% of the container keeps the whole staircase inside the frame at any size */
+    if (diveDish && diveDish.fit) diveDish.fit(1.67, 0.90);
+  };
+  fitPlates();
+  window.addEventListener('resize', fitPlates);
   if ($('cellCanvas')) cell3d = createCell3D($('cellCanvas'));
   diveSim = simulatePlate({ drugKey: state.drugKey, seed: state.seed });
   diveDish.setSim(diveSim);
@@ -1403,6 +1450,12 @@ function init() {
     }
   });
 
+  /* the page opens on the foil as it ships: eight of fifteen taken, and that is the run
+     it shows, so the object and the chart describe the same course from the first frame */
+  if (dive) {
+    const r0 = dive.regimen();
+    if (r0 && Array.isArray(r0.taken)) state.dosePattern = r0.taken.slice();
+  }
   computeAndRender(true);
   /* open on the finished default course, not on an empty frame: the reader should see
      what the thing does before pressing anything, and Run replays it from day zero */
