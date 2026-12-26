@@ -665,6 +665,9 @@ function renderVerdict() {
        cannot jump when Run writes it. */
     rc.innerHTML = `<strong>${n.title}</strong>`
       + `<span class="receipt-nums"><span>Resistance at day 14 <b>${(m.finalResistantFraction * 100).toFixed(1)}%</b></span>`
+      /* two facts, not one number with two per cent signs: the separator is what stops
+         "34.9%" and "%T>MIC" printing as "34.9% %T>MIC" */
+      + `<span class="receipt-sep" aria-hidden="true">·</span>`
       + `<span>%T>MIC <b>${Math.round(m.fractionAboveMic * 100)}%</b></span></span>`;
     rc.hidden = false;
   }
