@@ -305,10 +305,29 @@ export function drawPlate(scene, canvas, cfg = {}) {
   /* ── labels ────────────────────────────────────────────────────────── */
   if (cfg.showZoneLabels !== false) {
     const zs = sim.ZONES;
+    const cw2 = canvas.width, ch2 = canvas.height;
     for (let z = 0; z < zs.length; z++) {
       const xMid = -W / 2 + ((z + 0.5) / zs.length) * W;
-      /* on the riser of its own step, like a label printed on the side of the agar */
-      scene.label(`${zs[z]}×`, [xMid, zoneTop(z) * 0.42, D / 2 + 0.015], '#5b6470', '10px ui-monospace, Menlo, monospace');
+      const yTop = zoneTop(z);
+      /* the six multiples are the plate's argument, so they are drawn on the near edge in
+         clear space, clamped into the frame so the end bands cannot fall off it, in light
+         ink with the halo behind them: on the agar they were 9px grey and half buried */
+      scene.line([xMid, yTop, D / 2], [xMid, yTop, D / 2 + 0.10], 'rgba(246,243,234,.45)', 1.3);
+      const p = scene.project([xMid, yTop, D / 2 + 0.13]);
+      if (!p) continue;
+      const x = Math.min(cw2 - 24, Math.max(24, p.x));
+      const y = Math.min(ch2 - 8, p.y + 20);
+      ctx.save();
+      ctx.font = '600 13px ui-monospace, Menlo, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 3.4;
+      ctx.strokeStyle = 'rgba(10,15,20,.9)';
+      ctx.strokeText(`${zs[z]}×`, x, y);
+      ctx.fillStyle = '#f6f3ea';
+      ctx.fillText(`${zs[z]}×`, x, y);
+      ctx.restore();
     }
     /* no axis title: the zone ticks (1x, 4x, 16x ...) are the axis, and a title under
        a plate at this angle lands on a riser label whatever row it is put on */
