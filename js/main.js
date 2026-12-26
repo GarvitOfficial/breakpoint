@@ -84,6 +84,7 @@ let hoverIndex = null;
 let dish = null;
 let wave = null;
 let dish3d = null;
+let heroPlate = null;
 let heroDish3d = null;
 let spatial = null;
 let spatialTimer = null;
@@ -127,7 +128,8 @@ function buildPresets() {
   for (const p of PRESETS) {
     const b = document.createElement('button');
     b.className = 'preset';
-    b.textContent = p.label;
+    /* the note used to be a title attribute, which a phone never shows */
+    b.innerHTML = `<span class="preset-name">${p.label}</span><span class="preset-note">${p.note}</span>`;
     b.dataset.preset = p.id;
     b.title = p.note;
     b.addEventListener('click', () => applyPreset(p));
@@ -424,6 +426,7 @@ function scheduleSpatial(extra = {}, jumpToH = null) {
   spatialTimer = setTimeout(() => {
     spatial = simulatePlate(spatialConfig(extra));
     if (dish3d) dish3d.setSim(spatial);
+    if (heroPlate) heroPlate.setSim(spatial);
   
     if (jumpToH != null && dish3d) dish3d.setFrame(Math.round(jumpToH / 6));
     lastDishIndex = -1;
@@ -456,6 +459,42 @@ function onDishFrame(info) {
   if (day) day.textContent = info.day.toFixed(1);
   if (resEl) resEl.textContent = `${Math.round(total > 0 ? (res / total) * 100 : 0)}%`;
   if (micEl) micEl.textContent = `${spatial.ZONES[front]}× MIC`;
+}
+
+/* what is living in one site of the plate: the numbers the colour and the height stand for */
+function showCellReadout(col, row) {
+  const card = $('cellCard');
+  if (!card || !spatial) return;
+  const idx = Math.max(0, Math.min(spatial.frames.length - 1, (dish3d && dish3d.frameIndex) || 0));
+  const f = spatial.frames[idx];
+  if (!f) return;
+  const cell = row * spatial.COLS + col;
+  const dens = f.density[cell] || 0;
+  const mask = f.dominant[cell] || 0;
+  const cls = CLASS_OF(mask);
+  const zoneIndex = spatial.radial ? spatial.cellZone[cell] : spatial.zoneOf[col];
+  const zone = spatial.ZONES[zoneIndex] ?? spatial.ZONES[0];
+  const fold = f.meanFold ? f.meanFold[cell] : 1;
+  const dorm = f.dormant ? f.dormant[cell] : 0;
+  const res = f.resistant ? f.resistant[cell] : 0;
+
+  $('cellCardTitle').textContent = dens > 0
+    ? `site ${col}, ${row} · ${zone}× MIC`
+    : `site ${col}, ${row} · ${zone}× MIC · empty`;
+  const rows = dens > 0 ? [
+    ['genotype', CLASS_LABELS[cls]],
+    ['MIC', `${fold.toFixed(1)}× wild type`],
+    ['cells', dens >= 1e5 ? `${(dens / 1e6).toFixed(2)}×10⁶` : dens >= 1e3 ? `${(dens / 1e3).toFixed(1)}×10³` : dens.toFixed(0)],
+    ['resistant share', `${Math.round(res * 100)}%`],
+    ['dormant', `${Math.round(dorm * 100)}%`],
+    ['state', dorm > 0.5 ? 'dormant: not dividing' : 'growing']
+  ] : [['state', 'no growth here yet']];
+  $('cellCardBody').innerHTML = rows
+    .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`)
+    .join('');
+  card.hidden = false;
+  card.dataset.col = String(col);
+  card.dataset.row = String(row);
 }
 
 function updateDishNote(seedEvent) {
@@ -511,20 +550,21 @@ function renderVerdict() {
   $('verdictText').textContent = n.text;
 
   const tiles = [
-    { k: 'Peak load', v: `${fmtNum(m.peakTotal)}`, s: 'CFU/mL' },
-    { k: 'Resistance at day 14', v: `${(m.finalResistantFraction * 100).toFixed(1)}%`, s: 'of living cells', tone: m.finalResistantFraction > 0.1 ? 'bad' : m.finalResistantFraction > 0.01 ? 'warn' : 'good' },
-    { k: 'First mutant detected', v: m.resistanceFirstSeenH === null ? 'never' : `day ${(m.resistanceFirstSeenH / 24).toFixed(1)}`, s: '≥0.01% of cells' },
-    { k: 'free AUC₂₄/MIC', v: Math.round(m.aucOverMic).toLocaleString(), s: 'target ≥ 125 · free drug, wild-type MIC', tone: m.aucOverMic >= 125 ? 'good' : 'bad' },
-    { k: '%T>MIC', v: `${Math.round(m.fractionAboveMic * 100)}%`, s: 'target 50–70% of the course', tone: m.fractionAboveMic >= 0.5 ? 'good' : 'bad' },
-    { k: 'Cmax/MIC', v: (m.cmax / m.mic0).toFixed(0), s: 'target ≥ 10', tone: m.cmax / m.mic0 >= 10 ? 'good' : 'bad' },
-    { k: 'Cmax/MPC', v: (m.cmax / m.mpc).toFixed(1), s: '≥1 keeps above the window', tone: m.cmax / m.mpc >= 1 ? 'good' : 'bad' },
-    { k: 'Doses taken', v: `${m.doses}`, s: `of ${Math.ceil((state.durationD * 24) / state.intervalH)} scheduled` }
+    { k: 'Peak load', v: `${fmtNum(m.peakTotal)}`, s: 'CFU/mL', g: 'The highest the infection got. Above about 10⁷ the infection is at full strength.' },
+    { k: 'Resistance at day 14', v: `${(m.finalResistantFraction * 100).toFixed(1)}%`, s: 'of living cells', tone: m.finalResistantFraction > 0.1 ? 'bad' : m.finalResistantFraction > 0.01 ? 'warn' : 'good', g: m.finalResistantFraction > 0.1 ? 'A tenth or more of what survived is resistant. That is the population the next course has to beat.' : m.finalResistantFraction > 0.01 ? 'A small resistant minority came through. Small is how it starts.' : 'Almost everything that survived is still susceptible. The drug kept its advantage.' },
+    { k: 'First mutant detected', v: m.resistanceFirstSeenH === null ? 'never' : `day ${(m.resistanceFirstSeenH / 24).toFixed(1)}`, s: '≥0.01% of cells', g: 'When a resistant variant first reached a detectable share. Early is worse: it has more time to be selected.' },
+    { k: 'free AUC₂₄/MIC', v: Math.round(m.aucOverMic).toLocaleString(), s: 'target ≥ 125 · free drug, wild-type MIC', tone: m.aucOverMic >= 125 ? 'good' : 'bad', g: m.aucOverMic >= 125 ? `Total daily exposure against the wild-type MIC. Needs 125 or more; you are at ${Math.round(m.aucOverMic)}.` : `Total daily exposure against the wild-type MIC. Needs 125 or more; you are at ${Math.round(m.aucOverMic)}, short of it.` },
+    { k: '%T>MIC', v: `${Math.round(m.fractionAboveMic * 100)}%`, s: 'target 50–70% of the course', tone: m.fractionAboveMic >= 0.5 ? 'good' : 'bad', g: m.fractionAboveMic >= 0.5 ? 'How much of the course the free drug stayed above the MIC. Half to seven tenths is the usual target.' : 'The free drug was above the MIC for less than half the course, so the bacteria had time to grow back between doses.' },
+    { k: 'Cmax/MIC', v: (m.cmax / m.mic0).toFixed(0), s: 'target ≥ 10', tone: m.cmax / m.mic0 >= 10 ? 'good' : 'bad', g: 'The peak against the MIC. Ten or more means the peak alone does most of the killing.' },
+    { k: 'Cmax/MPC', v: (m.cmax / m.mpc).toFixed(1), s: '≥1 keeps above the window', tone: m.cmax / m.mpc >= 1 ? 'good' : 'bad', g: m.cmax / m.mpc >= 1 ? 'The peak is above the mutant prevention concentration, so first-step mutants cannot amplify.' : 'The peak stays below the mutant prevention concentration: the dose sits inside the window where resistance is rewarded.' },
+    { k: 'Doses taken', v: `${m.doses}`, s: `of ${Math.ceil((state.durationD * 24) / state.intervalH)} scheduled`, g: 'Counted from the blisters you pressed, not from the prescription.' }
   ];
 
   $('metrics').innerHTML = tiles.map((t) => `
-    <div>
+    <div class="${t.tone ? 'is-' + t.tone + '-tile' : ''}">
       <dt>${t.k}</dt>
       <dd class="${t.tone ? 'is-' + t.tone : ''}">${t.v}<small>${t.s}</small></dd>
+      ${t.g ? `<p class="metric-gloss">${t.g}</p>` : ''}
     </div>`).join('');
 }
 
@@ -614,6 +654,14 @@ function play() {
       $('playBtn').textContent = 'Run again';
       renderAll(1);
       renderVerdict();
+      /* the whole point of pressing Run is the outcome: if it is off screen, go to it */
+      const v = $('verdict');
+      if (v) {
+        const r = v.getBoundingClientRect();
+        if (r.top < 0 || r.top > window.innerHeight * 0.7) {
+          v.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
     }
   };
   rafId = requestAnimationFrame(tick);
@@ -628,7 +676,10 @@ let landscapeTimer = null;
 let landscapeSignature = '';
 
 function scheduleLandscape() {
-  const sig = [state.drugKey, state.durationD, state.adherence, state.inoculum, state.seed].join('|');
+  /* the signature has to include everything the run depends on: a landscape built
+     without the combination drug or the plasmid seed described a different regimen
+     from the one on screen */
+  const sig = [state.drugKey, state.durationD, state.adherence, state.inoculum, state.seed, state.comboKey, state.plasmidSeed].join('|');
   clearTimeout(landscapeTimer);
   if (sig === landscapeSignature && landscape && !landscapeBusy) {
     drawLandscape();
@@ -644,7 +695,7 @@ function runLandscape(sig) {
   landscapeSignature = sig;
   const note = $('landscapeNote');
   note.textContent = 'Mapping every dose and interval for this drug…';
-  landscape = { doses: LANDSCAPE_DOSES, intervals: LANDSCAPE_INTERVALS, cells: [], drugKey: state.drugKey, adherence: state.adherence, inoculum: state.inoculum };
+  landscape = { doses: LANDSCAPE_DOSES, intervals: LANDSCAPE_INTERVALS, cells: [], drugKey: state.drugKey, adherence: state.adherence, inoculum: state.inoculum, comboKey: state.comboKey, plasmidSeed: state.plasmidSeed };
 
   const jobs = [];
   for (const intervalH of LANDSCAPE_INTERVALS) {
@@ -663,7 +714,8 @@ function runLandscape(sig) {
         intervalH: job.intervalH,
         durationD: state.durationD,
         adherence: landscape.adherence,
-        comboKey: 'none',
+        comboKey: landscape.comboKey,
+        plasmidSeed: landscape.plasmidSeed,
         inoculum: landscape.inoculum,
         seed: state.seed,
         horizonDays: SIM.horizonDays
@@ -1033,6 +1085,31 @@ function wire() {
   $('dishReset').addEventListener('click', () => {
     if (dish3d) dish3d.resetView();
   });
+  const side = $('dishSide');
+  if (side) side.addEventListener('click', () => {
+    if (dish3d) dish3d.setView({ yaw: -1.28, pitch: 0.16, distance: 4.4 });
+  });
+  const waveSide = $('waveSide');
+  if (waveSide) waveSide.addEventListener('click', () => {
+    if (wave) wave.setView({ yaw: -0.06, pitch: 0.14, distance: 6.4, targetY: 0.4 });
+  });
+  const waveTop = $('waveTop');
+  if (waveTop) waveTop.addEventListener('click', () => {
+    if (wave) wave.setView({ yaw: -0.02, pitch: 1.12, distance: 6.0, targetY: 0.3 });
+  });
+  const cardClose = $('cellCardClose');
+  if (cardClose) cardClose.addEventListener('click', () => { $('cellCard').hidden = true; });
+  const cardSeed = $('cellCardSeed');
+  if (cardSeed) cardSeed.addEventListener('click', () => {
+    const card = $('cellCard');
+    if (!card || card.hidden || !spatial) return;
+    const col = Number(card.dataset.col);
+    const row = Number(card.dataset.row);
+    const tH = spatial.times[Math.max(0, Math.min(spatial.times.length - 1, (dish3d && dish3d.frameIndex) || 0))] || 0;
+    scheduleSpatial({ seedEvent: { col, row, tH, amount: 2e5, mask: 7 } }, tH);
+    card.hidden = true;
+    setTimeout(() => { if (dish3d) dish3d.replay(); }, 260);
+  });
   $('dishSeedRim').addEventListener('click', () => {
     if (!spatial) return;
     /* col 17 is the 4x band: the zone map is floor(col/42*6), so col 10 was zone 1 (1x) */
@@ -1046,7 +1123,8 @@ function wire() {
 
   // hover on the population chart
   const pop = $('chartPop');
-  pop.addEventListener('mousemove', (e) => {
+  /* a phone never fires mousemove, so the same reader was dead on touch */
+  const popMove = (e) => {
     const rect = pop.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const b = { l: 52, r: 16 };
@@ -1054,12 +1132,15 @@ function wire() {
     if (frac < 0 || frac > 1) { hoverIndex = null; }
     else hoverIndex = Math.round(frac * (result.series.timeH.length - 1));
     renderAll(playhead);
-  });
+  };
+  pop.addEventListener('mousemove', popMove);
+  pop.addEventListener('pointermove', popMove);
+  pop.addEventListener('pointerdown', popMove);
   pop.addEventListener('mouseleave', () => { hoverIndex = null; renderAll(playhead); });
 
   // landscape hover
   const lc = $('chartLandscape');
-  lc.addEventListener('mousemove', (e) => {
+  const lcMove = (e) => {
     if (!landscape || landscapeBusy) return;
     const rect = lc.getBoundingClientRect();
     const padL = 58;
@@ -1087,7 +1168,10 @@ function wire() {
       $('landscapeApply').disabled = false;
       $('landscapeNote').textContent = `${cell.doseMg} mg every ${cell.intervalH} h: peak concentration ${cell.cmax.toFixed(2)} mg/L, ${cell.endState.label.toLowerCase()}, ${(cell.finalRes * 100).toFixed(1)}% resistant at day 14.`;
     }
-  });
+  };
+  lc.addEventListener('mousemove', lcMove);
+  lc.addEventListener('pointermove', lcMove);
+  lc.addEventListener('pointerdown', lcMove);
   lc.addEventListener('mouseleave', () => {
     $('landscapeTip').hidden = true;
     $('landscapeApply').disabled = true;
@@ -1135,9 +1219,19 @@ function init() {
      field is the one place on the page where the third dimension carries the eye */
   wave = createWave($('waveCanvas'), { dark: true });
   dish3d = createDish3D($('dishCanvas'), { onFrame: onDishFrame });
+  /* the hero plate: the same object, small, already lit and turning, so the first second
+     of the page is dimensional rather than typographic */
+  if ($('heroPlate')) {
+    heroPlate = createDish3D($('heroPlate'), {
+      yaw: -0.62, pitch: 0.48, distance: 3.6, fov: 0.95, vy: 0.56, autoSpin: 0.055,
+      /* at this size the axis labels and the scale bar are noise, not information */
+      scaleBar: false, showZoneLabels: false
+    });
+  }
   /* clicking the plate drops a fully resistant colony at that spot. The renderer had
      the handler and the setter; nothing ever subscribed, so the copy was a promise the
      page did not keep. */
+  dish3d.onPick(({ col, row }) => showCellReadout(col, row));
   dish3d.onSeed(({ col, row, tH }) => {
     scheduleSpatial({ seedEvent: { col, row, tH, amount: 2e5, mask: 7 } }, 0);
     /* then let it grow: a colony that appears and never moves reads as a bug */
