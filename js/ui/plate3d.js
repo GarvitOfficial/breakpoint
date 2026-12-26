@@ -281,6 +281,48 @@ export function drawPlate(scene, canvas, cfg = {}) {
     }
   }
 
+  /* ── colonies on the agar ───────────────────────────────────────────────
+     A plate is read by its dots, not by its slabs: the staircase alone said "dose" and
+     nothing on it said "growth". Flat discs laid on the agar surface and pushed into the
+     same quads queue, so they sort with everything else on the plate; denser in the
+     low-drug bands and absent from the highest one, where nothing in this model grows.
+     The count is a band's share of the plate, so it falls as the drug rises, and it is
+     deterministic per band and index, so the discs do not crawl between frames. */
+  if (!flat && sim.ZONES.length) {
+    const bands = sim.ZONES.length;
+    const rnd = (i) => {
+      let h = (i * 2654435761) >>> 0;
+      h ^= h >>> 15; h = (h * 2246822519) >>> 0; h ^= h >>> 13;
+      return (h >>> 0) / 4294967296;
+    };
+    for (let z = 0; z < bands; z++) {
+      const n = Math.round(120 * Math.pow(1 - z / bands, 1.6));
+      if (n <= 0) continue;
+      const bx0 = -W / 2 + (z / bands) * W;
+      const bx1 = -W / 2 + ((z + 1) / bands) * W;
+      const top = zoneTop(z) + 0.004;
+      const zc = Math.min(cols - 1, Math.floor(((z + 0.5) / bands) * cols));
+      const base = mix(CLASS_COLORS[classOfMask(f.dominant[zc] || 0)], [255, 255, 255], 0.34);
+      for (let i = 0; i < n; i++) {
+        const rx = rnd(z * 977 + i * 31 + 1);
+        const rz = rnd(z * 977 + i * 71 + 7);
+        const rad = 0.021 + 0.016 * rnd(z * 977 + i * 13 + 3);
+        const wx = bx0 + 0.07 + (bx1 - bx0 - 0.14) * rx;
+        const wz = -D / 2 + 0.09 + (D - 0.18) * rz;
+        const pts = [];
+        for (let k = 0; k < 8; k++) {
+          const ang = (k / 8) * Math.PI * 2;
+          const p = project([wx + Math.cos(ang) * rad, top, wz + Math.sin(ang) * rad]);
+          if (!p) { pts.length = 0; break; }
+          pts.push(p);
+        }
+        if (pts.length < 8) continue;
+        const depth = pts.reduce((s, p) => s + p.z, 0) / pts.length - 0.02;
+        quads.push({ pts, depth, fill: rgb(base) });
+      }
+    }
+  }
+
   /* depth of field, faked honestly: far geometry loses contrast toward the ground
      colour instead of being blurred, which would cost a full-canvas filter per frame */
   if (cfg.fog !== false) {
