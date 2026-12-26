@@ -1,7 +1,7 @@
 {
   "name": "breakpoint",
   "version": "1.0.0",
-  "description": "An in-host model of antibiotic resistance: pharmacokinetics, mutation, selection and plasmid transfer, solved in the browser.",
+  "description": "An in-browser model of antibiotic resistance: pharmacokinetics, mutation, selection and plasmid transfer.",
   "type": "module",
   "private": true,
   "scripts": {
