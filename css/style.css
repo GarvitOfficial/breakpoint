@@ -950,3 +950,17 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 .dive-rail button { color: rgba(246,243,234,.62); }
 .dive-rail button.on { color: #f6f3ea; }
 .dive-rail .rail-dot { border-color: rgba(246,243,234,.45); }
+
+/* the ladder waits until there is a descent to navigate: on the pack the caption band
+   already names the object and gives its scale, and printing both read as a duplicate */
+.dive-rail.is-idle { opacity: 0; pointer-events: none; transition: opacity .3s; }
+/* below the width where the ladder's labels fit, it is stray marks next to a headline */
+@media (max-width: 900px) {
+  .dive-rail { display: none; }
+}
+/* the seam between the paper sections and the dark bands: one shared hairline */
+.dive, .wave-section { border-top: 1px solid rgba(246,243,234,.09); }
+
+/* the third hero button kept its dark-on-dark colour from the paper theme */
+.dive .stage-pack .btn-quiet, .stage-pack a.btn-quiet { color: #f6f3ea !important; border-color: rgba(246,243,234,.34) !important; }
+.dive .stage-pack .btn-quiet:hover, .stage-pack a.btn-quiet:hover { border-color: rgba(246,243,234,.65) !important; color: #ffffff !important; }
