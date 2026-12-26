@@ -149,10 +149,10 @@
 
     <!-- level 2: the cell -->
     <div class="dive-stage stage-cell" data-stage="3" data-label="One bacterium" data-unit="1 µm">
-      <canvas id="cellCanvas" width="900" height="640" role="img" aria-label="A cut-away through the membrane of a single bacterium in three dimensions: the drug arriving from outside, the bilayer, an efflux pump crossing it, and the drug's target inside. Drag to orbit."></canvas>
+      <canvas id="cellCanvas" width="900" height="640" role="img" aria-label="A cut-away through a Gram-negative bacterium in three dimensions: the drug arriving from outside, an outer membrane with porin channels, an inner membrane carrying the PBP target, an efflux pump spanning the membranes, and a beta-lactamase between them cutting the drug into pieces. Drag to orbit."></canvas>
       <div class="dive-caption cell-caption">
         <p><strong>One cell, and the four things that decide whether the drug works.</strong></p>
-        <p>One of the three mechanisms, drawn: the pump. The drug arrives from outside, crosses the bilayer and has to reach a target inside, and the pump throws it back out before it gets there. For amoxicillin the enzyme matters more than the pump: a beta-lactamase destroys the drug in the space around the cell, which this drawing does not show.</p>
+        <p>Everything the drug has to get past, drawn. It crosses the outer membrane through the porins, the pump throws part of it back out, and what gets through has to reach the PBP target standing in the inner membrane. For amoxicillin the enzyme matters more than the pump: a beta-lactamase in the space between the membranes cuts the drug apart before it arrives, and the pieces drift away.</p>
         <p class="dive-hint">drag to orbit the cell</p>
       </div>
     </div>
@@ -175,8 +175,9 @@
       drug concentration stepping up from zero to 256 times the wild-type MIC along its
       length. Bacteria grow until they hit a step they cannot survive, a mutant appears at
       that boundary, and the front climbs one terrace at a time. It uses the same genotypes,
-      MIC multipliers, fitness costs and mutation rate as the model above, solved on a
-      42 × 20 grid with local growth, conjugation and spread. Click any site on the plate to
+      MIC multipliers, fitness costs and mutation rate as the model above, and it starts the
+      way that model does, fully susceptible with no plasmid donor seeded, solved on a
+      42 × 20 grid with local growth and spread. Click any site on the plate to
       read what is living there; the readout will drop a fully resistant colony at that site
       if you want to see what it does on the first step and on the last.
     </p>
@@ -487,8 +488,8 @@
       <h3>Genes travel sideways</h3>
       <p>
         A beta-lactamase gene on a conjugative plasmid can move from a harmless gut organism
-        into a pathogen without a single mutation. The model seeds one plasmid-bearing cell
-        per million, and every daughter cell inherits it.
+        into a pathogen without a single mutation. The plate runs chromosomal resistance only:
+        the plasmid pathway is described here, and the lab can run it from the plasmid preset.
       </p>
       <p class="card-foot">Transfer model from Alderliesten et al., BMC Microbiology 20:135 (2020).</p>
     </article>
@@ -580,7 +581,8 @@
           <mo>&#8722;</mo><mtext>persistence</mtext>
         </math>
       </div>
-      <p class="eq-note">The model's MIC is about 2.7 times its static inhibitory concentration: EC<sub>50</sub> is set to MIC × 0.5, so the concentration that halves the growth rate sits below the number the page calls MIC. Read every "between the MIC and the MPC" sentence with that factor in mind.</p>
+      <p>The mutant prevention concentration is drawn as a flat eight times the MIC for every drug, which is a fluoroquinolone figure applied to the other two classes. It is an annotation on the charts, not a quantity the model solves for, and it never enters the differential equations: the selection window it marks is a reading aid, not a result.</p>
+      <p class="eq-note">The model's MIC is about 2.7 times its static inhibitory concentration: EC<sub>50</sub> is set to MIC × 0.5, so the concentration that halves the growth rate sits below the number the page calls MIC. Read every "between the MIC and the MPC" sentence with that factor in mind. Solving growth against killing puts the concentration where the two balance at about 0.37 times the declared MIC, and at the declared MIC the drug is already killing at roughly 1.1 per hour, so the lower edge of every selection window sits a factor of 2.7 below the number this page prints as MIC. The MPC multiples are read against that same printed MIC.</p>
       <div class="eq eq-wide eq-fit">
         <math display="block" class="eq-math">
           <msub><mi>k</mi><mi>i</mi></msub><mo>(</mo><mi>C</mi><mo>)</mo>
@@ -688,6 +690,7 @@
       <li>No immune memory, no cross-resistance, no collateral sensitivity, and no pharmacodynamic synergy between the two drugs beyond independent killing.</li>
       <li>Host clearance, persister fraction and in-host growth rate are modelling assumptions, not measurements, and are labelled as such in the parameter table.</li>
       <li>The persister fraction is 1% of every division, which is a high-persistence assumption: it sits about four orders of magnitude above the wild-type switching rate measured by Balaban and colleagues, and closer to the hipA7 hyper-persister strain. It is kept because short courses leaving a reservoir is the behaviour being taught, and it is the single parameter most likely to change the numbers if you disagree with it.</li>
+      <li>Resistance moves by roughly a factor of seven per decade of mutation rate, which makes that rate the single most consequential assumption in the model; it is stated per mechanism in the parameter table rather than hidden.</li>
       <li>Nothing here is clinical advice. It is a teaching and exploration model built on published parameters.</li>
     </ul>
   </div>
