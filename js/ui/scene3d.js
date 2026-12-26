@@ -311,6 +311,10 @@ export function createScene(canvas, opts = {}) {
     quads,
     resize,
     get size() { return { w, h }; },
+    /* the drag state, so a scene can lift its own frame cap while the reader has a
+       finger or a mouse down: a throttle that governs the idle turn must not govern a
+       drag, or the object lags the pointer */
+    get dragging() { return dragging; },
     onHover(cb) { hoverCb = cb; },
     setSpin(v) { spin = v; },
     resetView() {
