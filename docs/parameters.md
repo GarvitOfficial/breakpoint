@@ -35,7 +35,7 @@ choices rather than measurements.
 | Bioavailability | 80% | Vogelpoel H 2017 |
 | Free fraction | 82% | Vogelpoel H 2017 |
 | Absorption rate | 2 /h | fitted to the reported Tmax |
-| Maximum kill rate | 1.2 /h | **assumption** |
+| Maximum kill rate | 2.2 /h | **assumption** |
 | Hill coefficient | 1 | **assumption** |
 | MPC / MIC | 8× | Zhao X 2001 |
 | MIC multiplier, target-site mutation | 2× | PBP alterations raise the amoxicillin MIC about 2x; porin loss about 4x; a TEM-1 type beta-lactamase confers high-level resistance in E. coli, above 16-32x. |
@@ -83,7 +83,7 @@ choices rather than measurements.
 | Immunity maturation | 48 h | **assumption** |
 | Conjugation rate | 3e-13 mL/cell/h | Alderliesten JB et al. 2023 |
 | Plasmid loss per division | 1e-4 | Segregational instability of a large conjugative plasmid. |
-| Plasmid-bearing cells at start | 1e-6 | One plasmid-carrying cell per million at the start of the infection. |
+| Plasmid-bearing cells at start | 0e+0 | Off by default: the infection starts fully susceptible. The beta-lactam preset seeds one plasmid-carrying cell per million, which is the clinically common case for a beta-lactam and the one that decides the outcome. |
 | Simulation step | 0.01 h | fixed step Euler |
 | Horizon | 14 days | |
 | Clearance threshold | 100 CFU/mL | culture-negative |

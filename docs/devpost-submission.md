@@ -1,5 +1,5 @@
 
-# Trough: an antibiotic resistance evolution lab
+# Breakpoint: an antibiotic resistance evolution lab
 
 ## The pack
 
@@ -7,13 +7,13 @@ Your last course of antibiotics had fifteen capsules in it. Five days, three a d
 
 The four that stay in the foil are not a moral failure. They are a dose of selection. Push out eleven and stop, and for the last two days the concentration in the patient sits in the band where the susceptible majority is held down and the first-step mutants keep dividing. That band has a name, the mutant selection window, and it is arithmetic rather than willpower.
 
-Trough is a lab for that arithmetic. Press a blister to take a dose, leave the ones you would have left, and watch a bacterial population evolve against what is actually in the blood.
+Breakpoint is a lab for that arithmetic. Press a blister to take a dose, leave the ones you would have left, and watch a bacterial population evolve against what is actually in the blood.
 
-The name is the mechanism. A drug's trough is its lowest concentration before the next dose. It is where a course spends most of its time, and where the selection window usually sits.
+The name is the mechanism. A breakpoint is the concentration that separates a bug the drug still holds from one it no longer does. It is the number a lab reports and the number a prescription quietly depends on.
 
-**Try it: https://garvitofficial.github.io/trough/**
+**Try it: https://garvitofficial.github.io/breakpoint/**
 **Demo video: https://youtu.be/VIDEO_ID**
-**Code: https://github.com/Garvitofficial/trough**
+**Code: https://github.com/GarvitOfficial/breakpoint**
 
 ## What it is
 
@@ -161,12 +161,12 @@ One page, in the order a person needs it: the pack and the dive first, then the 
 
 # Form fields
 
-**Project name:** Trough: an antibiotic resistance evolution lab
+**Project name:** Breakpoint: an antibiotic resistance evolution lab
 
 **Tagline:** Press a blister, then follow the drug into the dish and into one resistant cell. An antibiotic resistance evolution lab that runs in your browser.
 
 **Built with:** javascript, html5, css, canvas, pharmacokinetics, pharmacodynamics, population-genetics, evolution, antimicrobial-resistance, data-visualisation, static-site
 
-**Try it out:** https://garvitofficial.github.io/trough/
-**Repository:** https://github.com/Garvitofficial/trough
+**Try it out:** https://garvitofficial.github.io/breakpoint/
+**Repository:** https://github.com/GarvitOfficial/breakpoint
 **Video:** YouTube, unlisted, link only
