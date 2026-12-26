@@ -54,6 +54,10 @@ export function drawPlate(scene, canvas, cfg = {}) {
   const ctx = canvas.getContext('2d');
   const { w, h } = scene.size;
   const FOG = cfg.fogColor || [250, 248, 243];
+  const dark = !!cfg.dark;
+  const RULE = dark ? 'rgba(240,238,230,.42)' : 'rgba(24,32,40,.42)';
+  const RULETEXT = dark ? 'rgba(240,238,230,.62)' : 'rgba(24,32,40,.62)';
+  const ZONETEXT = dark ? 'rgba(240,238,230,.55)' : '#5b6470';
 
   const W = cfg.W ?? 3.0;
   const D = cfg.D ?? 1.45;
@@ -271,14 +275,14 @@ export function drawPlate(scene, canvas, cfg = {}) {
     const x0 = w - len - 22;
     const y0 = h - 22;
     ctx.save();
-    ctx.strokeStyle = 'rgba(24,32,40,.42)';
+    ctx.strokeStyle = RULE;
     ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.moveTo(x0, y0 - 4); ctx.lineTo(x0, y0 + 4);
     ctx.moveTo(x0, y0); ctx.lineTo(x0 + len, y0);
     ctx.moveTo(x0 + len, y0 - 4); ctx.lineTo(x0 + len, y0 + 4);
     ctx.stroke();
-    ctx.fillStyle = 'rgba(24,32,40,.62)';
+    ctx.fillStyle = RULETEXT;
     ctx.font = '10px ui-monospace, Menlo, monospace';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'bottom';
@@ -294,11 +298,7 @@ export function drawPlate(scene, canvas, cfg = {}) {
       /* on the riser of its own step, like a label printed on the side of the agar */
       scene.label(`${zs[z]}×`, [xMid, zoneTop(z) * 0.42, D / 2 + 0.015], '#5b6470', '10px ui-monospace, Menlo, monospace');
     }
-    /* a title under a plate this small lands on top of the terraces */
-    if (cfg.showAxisTitle !== false && w > 520) {
-      scene.label(cfg.axisTitle ?? 'antibiotic concentration, × wild-type MIC',
-        [-W / 2 + 0.02, -0.02, D / 2 + 0.42],
-        '#8b929b', '10.5px -apple-system, system-ui, sans-serif', 'left');
-    }
+    /* no axis title: the zone ticks (1x, 4x, 16x ...) are the axis, and a title under
+       a plate at this angle lands on a riser label whatever row it is put on */
   }
 }

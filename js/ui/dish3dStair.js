@@ -42,7 +42,12 @@ export function createDish3DStair(canvas, opts = {}) {
       colH: 0.44,
       slabH: 0.16,
       floorY: -0.50,
-      axisTitle: 'antibiotic concentration, × wild-type MIC'
+      dark: !!opts.dark,
+      bgTop: opts.bgTop,
+      bgBot: opts.bgBot,
+      fogColor: opts.fogColor,
+      floorGrid: opts.floorGrid,
+      pool: opts.pool
     });
   }
 

@@ -70,9 +70,10 @@ export function createColony3D(canvas, opts = {}) {
 
     /* the ground: agar, lit from the top left, falling into shadow at the edges */
     ctx.clearRect(0, 0, w, h);
+    const dark = !!opts.dark;
     const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#fbf9f3');
-    bg.addColorStop(1, '#e6e1d3');
+    bg.addColorStop(0, dark ? '#11171d' : '#fbf9f3');
+    bg.addColorStop(1, dark ? '#070a0e' : '#e6e1d3');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
@@ -87,13 +88,13 @@ export function createColony3D(canvas, opts = {}) {
       ctx.moveTo(corners[0].x, corners[0].y);
       for (let i = 1; i < 4; i++) ctx.lineTo(corners[i].x, corners[i].y);
       ctx.closePath();
-      ctx.fillStyle = '#ded6bd';
+      ctx.fillStyle = dark ? '#2a2f33' : '#ded6bd';
       ctx.fill();
       const cx = w / 2;
       const cy = h * 0.54;
       const vg = ctx.createRadialGradient(cx, cy, Math.min(w, h) * 0.12, cx, cy, Math.max(w, h) * 0.78);
-      vg.addColorStop(0, 'rgba(255,253,244,.55)');
-      vg.addColorStop(0.45, 'rgba(255,253,244,.10)');
+      vg.addColorStop(0, dark ? 'rgba(120,140,155,.10)' : 'rgba(255,253,244,.55)');
+      vg.addColorStop(0.45, dark ? 'rgba(120,140,155,.02)' : 'rgba(255,253,244,.10)');
       vg.addColorStop(1, 'rgba(70,64,50,.20)');
       ctx.fillStyle = vg;
       ctx.fillRect(0, 0, w, h);
