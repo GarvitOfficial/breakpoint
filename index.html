@@ -79,8 +79,9 @@
           makes bacteria resistant. The troughs between the doses you did take are.
         </p>
         <div class="hero-actions">
-          <button class="btn btn-solid" id="packRun">Run what is left</button>
-          <a class="btn btn-line" href="#lab">Go to the lab</a>
+          <button class="btn btn-solid" id="tourStart">Start here: four steps</button>
+          <button class="btn btn-line" id="packRun">Run what is left</button>
+          <a class="btn btn-quiet" href="#lab">Go to the lab</a>
         </div>
         <p class="hero-onboard">
           This is a 14-day antibiotic course you can run yourself. Change the drug, the dose
@@ -263,36 +264,15 @@
 
 <!-- ───────────────────────────────── lab ───────────────────────────────── -->
 <section class="lab" id="lab">
-  <div class="section-head">
-    <p class="eyebrow">The lab</p>
-    <h2>Set a course. Watch what the population does.</h2>
-    <p class="section-claim">
-      What this shows: the same drug cures or fails depending on dose, interval and how long
-      you keep taking it. The failures are what breed resistance.
-    </p>
-    <p class="section-sub">
-      Every panel is the same run seen from a different angle: how many bacteria survive,
-      how much drug is on board, which genotypes are winning, and how far the population's
-      MIC has drifted. The course is solved with a 0.01 h step for the whole 14 days.
-    </p>
-  </div>
+  <div class="bench" id="bench">
 
-  <div class="verdict" id="verdict">
-    <div class="verdict-head">
-      <div>
-        <p class="eyebrow">Outcome at day 14</p>
-        <h3 id="verdictTitle">—</h3>
-        <p class="verdict-text" id="verdictText"></p>
+    <aside class="bench-side" id="benchSide">
+      <div class="bench-title">
+        <p class="eyebrow">The lab</p>
+        <h2>Set a course. Watch what the population does.</h2>
+        <p class="bench-lede">Same drug, same bacteria: the dose, the interval and how long you keep taking it decide which population wins.</p>
       </div>
-      <div class="verdict-actions">
-        <button class="btn btn-line btn-sm" id="replayBtn">Replay</button>
-      </div>
-    </div>
-    <dl class="metrics" id="metrics"></dl>
-  </div>
 
-  <div class="lab-grid">
-    <aside class="rail" id="rail">
       <div class="rail-block">
         <div class="rail-label">Preset</div>
         <div class="presets" id="presets"></div>
@@ -346,110 +326,134 @@
         </select>
       </div>
 
-      <div class="rail-actions">
+      <div class="rail-actions" id="railActions">
         <button class="btn btn-solid btn-wide" id="playBtn">Run</button>
         <button class="btn btn-line btn-wide" id="resetBtn">Reset</button>
-        <button class="btn btn-quiet btn-wide" id="shareBtn">Copy link to this run</button>
-        <button class="btn btn-quiet btn-wide" id="csvBtn">Download the run (CSV)</button>
+        <button class="btn btn-quiet btn-wide" id="shareBtn">Copy link</button>
+        <button class="btn btn-quiet btn-wide" id="csvBtn">CSV</button>
       </div>
     </aside>
 
-    <div class="panels" id="panels">
-      <article class="panel panel-wide">
-        <header class="panel-head">
-          <div>
-            <h3>Population</h3>
-            <p>Viable bacteria per mL, log scale. The dashed line is the culture-negative threshold.</p>
-          </div>
-          <div class="panel-tools"><span class="chip" id="chipOutcome">—</span></div>
-        </header>
-        <div class="canvas-wrap"><canvas id="chartPop" height="260"></canvas></div>
-        <div class="legend" id="legendPop"></div>
-      </article>
-
-      <article class="panel">
-        <header class="panel-head">
-          <div>
-            <h3>Drug on board</h3>
-            <p>Free plasma concentration with the wild-type MIC and the mutant prevention concentration.</p>
-          </div>
-        </header>
-        <div class="canvas-wrap"><canvas id="chartPk" height="220"></canvas></div>
-        <div class="legend" id="legendPk"></div>
-      </article>
-
-      <article class="panel">
-        <header class="panel-head">
-          <div>
-            <h3>Who is winning</h3>
-            <p>Share of the living population by resistance class, 0–100%.</p>
-          </div>
-        </header>
-        <div class="canvas-wrap"><canvas id="chartComp" height="220"></canvas></div>
-        <div class="legend" id="legendComp"></div>
-      </article>
-
-      <article class="panel">
-        <header class="panel-head">
-          <div>
-            <h3>The dish</h3>
-            <p>One dot per cell, coloured by resistance class. The population is resampled as the run plays.</p>
-          </div>
-        </header>
-        <div class="canvas-wrap dish-wrap"><canvas id="dish" height="220"></canvas></div>
-        <div class="legend">
-          <span><i class="sq" style="background:#2f7e72"></i>wild type</span>
-          <span><i class="sq" style="background:#d9a441"></i>one</span>
-          <span><i class="sq" style="background:#c25a25"></i>two</span>
-          <span><i class="sq" style="background:#a8321f"></i>three</span>
+    <div class="bench-view" id="benchView">
+      <div class="bench-bar">
+        <div class="bench-tabs" id="benchTabs" role="tablist" aria-label="which view">
+          <button class="bench-tab is-on" role="tab" aria-selected="true" data-tab="pop">Population</button>
+          <button class="bench-tab" role="tab" aria-selected="false" data-tab="drug">Drug</button>
+          <button class="bench-tab" role="tab" aria-selected="false" data-tab="res">Resistance</button>
+          <button class="bench-tab" role="tab" aria-selected="false" data-tab="mic">MIC</button>
+          <button class="bench-tab" role="tab" aria-selected="false" data-tab="dish">Dish</button>
+          <button class="bench-tab" role="tab" aria-selected="false" data-tab="landscape">Landscape</button>
         </div>
-      </article>
-
-      <article class="panel">
-        <header class="panel-head">
-          <div>
-            <h3>MIC distribution</h3>
-            <p>How far the population has drifted from the wild-type MIC. Each bar is a doubling.</p>
-          </div>
-          <div class="panel-tools"><span class="chip chip-quiet" id="chipDay">day 0</span></div>
-        </header>
-        <div class="canvas-wrap"><canvas id="chartMic" height="220"></canvas></div>
-      </article>
-
-      <article class="panel panel-wide">
-        <header class="panel-head">
-          <div>
-            <h3>Mechanisms</h3>
-            <p>Share of the population carrying each mechanism. Plasmids arrive by conjugation, not mutation.</p>
-          </div>
-        </header>
-        <div class="canvas-wrap"><canvas id="chartMech" height="170"></canvas></div>
-        <div class="legend" id="legendMech"></div>
-      </article>
-    </div>
-  </div>
-
-  <div class="landscape" id="landscape">
-    <div class="section-head section-head-tight">
-      <p class="eyebrow">Treatment landscape</p>
-      <h2>The same drug, mapped across every dose and interval.</h2>
-      <p class="section-sub">
-        Each cell is a full 14-day run at that dose and interval, with the drug's own
-        pharmacokinetics. Colour is the end state only, so a band of selection has to show
-        up as its own colour: ciprofloxacin flips from cure to failure across a single
-        column, while amoxicillin has a graded band of doses that neither cure nor fail.
-        Move the cursor across a cell to see the run behind it.
-      </p>
-    </div>
-    <div class="landscape-body">
-      <div class="canvas-wrap landscape-wrap">
-        <canvas id="chartLandscape" height="300"></canvas>
-        <div class="landscape-tip" id="landscapeTip" hidden></div>
+        <span class="bench-outcome" id="benchOutcome">not run yet</span>
       </div>
-      <div class="landscape-side">
-        <div class="landscape-legend" id="landscapeLegend"></div>
-        <p class="landscape-note" id="landscapeNote"></p>
-        <button class="btn btn-line btn-sm" id="landscapeApply" disabled>Use this regimen</button>
+
+      <div class="bench-stage" id="benchStage">
+        <div class="stage-empty" id="stageEmpty">
+          <span class="stage-empty-mark">◍</span>
+          <p>Press <strong>Run</strong> to grow the population, or pick a preset on the left and watch what it does.</p>
+        </div>
+
+        <article class="panel" data-tab="pop">
+          <header class="panel-head">
+            <div>
+              <h3>Population</h3>
+              <p>Viable bacteria per mL, log scale. The dashed line is the culture-negative threshold.</p>
+            </div>
+            <div class="panel-tools"><span class="chip" id="chipOutcome">—</span></div>
+          </header>
+          <div class="canvas-wrap"><canvas id="chartPop" height="260"></canvas></div>
+          <div class="legend" id="legendPop"></div>
+        </article>
+
+        <article class="panel" data-tab="drug" hidden>
+          <header class="panel-head">
+            <div>
+              <h3>Drug on board</h3>
+              <p>Free plasma concentration with the wild-type MIC and the mutant prevention concentration.</p>
+            </div>
+          </header>
+          <div class="canvas-wrap"><canvas id="chartPk" height="220"></canvas></div>
+          <div class="legend" id="legendPk"></div>
+        </article>
+
+        <article class="panel" data-tab="res" hidden>
+          <header class="panel-head">
+            <div>
+              <h3>Who is winning</h3>
+              <p>Share of the living population by resistance class, 0–100%.</p>
+            </div>
+          </header>
+          <div class="canvas-wrap"><canvas id="chartComp" height="180"></canvas></div>
+          <div class="legend" id="legendComp"></div>
+          <header class="panel-head panel-head-sub">
+            <div>
+              <h3>Mechanisms</h3>
+              <p>Share of the population carrying each mechanism. Plasmids arrive by conjugation, not mutation.</p>
+            </div>
+          </header>
+          <div class="canvas-wrap"><canvas id="chartMech" height="150"></canvas></div>
+          <div class="legend" id="legendMech"></div>
+        </article>
+
+        <article class="panel" data-tab="mic" hidden>
+          <header class="panel-head">
+            <div>
+              <h3>MIC distribution</h3>
+              <p>How far the population has drifted from the wild-type MIC. Each bar is a doubling.</p>
+            </div>
+            <div class="panel-tools"><span class="chip chip-quiet" id="chipDay">day 0</span></div>
+          </header>
+          <div class="canvas-wrap"><canvas id="chartMic" height="220"></canvas></div>
+        </article>
+
+        <article class="panel" data-tab="dish" hidden>
+          <header class="panel-head">
+            <div>
+              <h3>The dish</h3>
+              <p>One dot per cell, coloured by resistance class. The population is resampled as the run plays.</p>
+            </div>
+          </header>
+          <div class="canvas-wrap dish-wrap"><canvas id="dish" height="220"></canvas></div>
+          <div class="legend">
+            <span><i class="sq" style="background:#2f7e72"></i>wild type</span>
+            <span><i class="sq" style="background:#d9a441"></i>one</span>
+            <span><i class="sq" style="background:#c25a25"></i>two</span>
+            <span><i class="sq" style="background:#a8321f"></i>three</span>
+          </div>
+        </article>
+
+        <article class="panel" data-tab="landscape" hidden>
+          <header class="panel-head">
+            <div>
+              <h3>Treatment landscape</h3>
+              <p>Every dose and interval, each a full 14-day run. Colour is the end state only.</p>
+            </div>
+          </header>
+          <div class="canvas-wrap landscape-wrap">
+            <canvas id="chartLandscape" height="300"></canvas>
+            <div class="landscape-tip" id="landscapeTip" hidden></div>
+          </div>
+          <div class="landscape-side">
+            <div class="landscape-legend" id="landscapeLegend"></div>
+            <p class="landscape-note" id="landscapeNote"></p>
+            <button class="btn btn-line btn-sm" id="landscapeApply" disabled>Use this regimen</button>
+          </div>
+        </article>
+
+      </div>
+
+      <div class="verdict verdict-compact" id="verdict">
+        <div class="verdict-head">
+          <div>
+            <p class="eyebrow">Outcome</p>
+            <h3 id="verdictTitle">—</h3>
+            <p class="verdict-text" id="verdictText"></p>
+          </div>
+          <div class="verdict-actions">
+            <button class="btn btn-line btn-sm" id="replayBtn">Replay</button>
+          </div>
+        </div>
+        <dl class="metrics" id="metrics"></dl>
       </div>
     </div>
   </div>
@@ -654,6 +658,18 @@
   <ol class="sources" id="sourceList"></ol>
 </section>
 
+  <!-- the guided first run: four steps, one click, ends on why the next course fails -->
+  <div class="tour" id="tour" hidden role="region" aria-label="guided tour">
+    <div class="tour-bar">
+      <span class="tour-count" id="tourCount">1 / 4</span>
+      <p class="tour-text" id="tourText"></p>
+      <div class="tour-actions">
+        <button class="btn btn-quiet btn-sm" id="tourBack">Back</button>
+        <button class="btn btn-solid btn-sm" id="tourNext">Next</button>
+        <button class="btn btn-quiet btn-sm" id="tourEnd">Close</button>
+      </div>
+    </div>
+  </div>
 </main>
 
 <footer class="footer">
