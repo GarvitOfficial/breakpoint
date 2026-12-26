@@ -78,7 +78,6 @@
           <a class="btn btn-line" href="#lab">Open the lab</a>
         </div>
         <p class="hero-hint-inline" id="packHint">press a blister to take a dose</p>
-        <p class="hero-stat">1.27 million deaths a year are attributable to resistant infections <span>GRAM study, <em>The Lancet</em>, 2022</span></p>
       </div>
       <div class="pack-wrap">
         <svg id="pack" viewBox="0 0 560 420" role="img" aria-label="A blister pack of fifteen antibiotic capsules"></svg>
@@ -90,16 +89,27 @@
     </div>
 
     <!-- level 1: the dish -->
-    <div class="dive-stage stage-dish" data-stage="1" data-label="The dish" data-unit="1 mm">
-      <canvas id="diveDish" height="700"></canvas>
+    <div class="dive-stage stage-dish" data-stage="1" data-label="The plate" data-unit="9 cm">
+      <canvas id="diveDish" height="760"></canvas>
       <div class="dive-caption">
-        <p><strong>The drug from those capsules, spread across a dish.</strong></p>
-        <p>Strongest at the centre, falling to nothing at the rim. The colonies stop where the concentration stops them, and the ones that do not stop are the ones that matter.</p>
+        <p><strong>The drug from those capsules, spread across a plate.</strong></p>
+        <p>Zero at the left, 256 times the wild-type MIC at the right, in six steps. A lawn grows until it meets a step it cannot survive; the colonies that do not stop are the ones that matter.</p>
+        <p class="dive-hint">drag the plate to look at it from the side</p>
+      </div>
+    </div>
+
+    <!-- level 2: one colony, in three dimensions -->
+    <div class="dive-stage stage-colony" data-stage="2" data-label="One colony" data-unit="1 mm">
+      <canvas id="colonyCanvas" height="760"></canvas>
+      <div class="dive-caption">
+        <p><strong>A colony is a clone.</strong></p>
+        <p>Every cell in that dome came from one cell that landed there and divided. A thousand cells deep, one genotype, all of it equally exposed to the drug. This is the unit the antibiotic has to beat.</p>
+        <p class="dive-hint">drag to orbit</p>
       </div>
     </div>
 
     <!-- level 2: the cell -->
-    <div class="dive-stage stage-cell" data-stage="2" data-label="One bacterium" data-unit="1 µm">
+    <div class="dive-stage stage-cell" data-stage="3" data-label="One bacterium" data-unit="1 µm">
       <svg viewBox="0 0 900 640" role="img" aria-label="Cross section through the membrane of a single bacterium: an efflux pump embedded in the bilayer, amoxicillin outside, and a penicillin-binding protein cross-linking the cell wall">
         <defs>
           <linearGradient id="cyto" x1="0" y1="0" x2="0" y2="1">
@@ -208,7 +218,7 @@
       <div class="hud-actions">
         <button class="btn btn-line btn-sm" id="dishSeedRim">Seed at 4×</button>
         <button class="btn btn-line btn-sm" id="dishSeedCentre">Seed at 256×</button>
-        <button class="btn btn-line btn-sm" id="dishHeight">Show height</button>
+        <button class="btn btn-line btn-sm" id="dishHeight">Flat view</button>
         <button class="btn btn-quiet btn-sm" id="dishReplay">Replay</button>
         <button class="btn btn-quiet btn-sm" id="dishReset">Reset view</button>
       </div>
@@ -398,8 +408,10 @@
       <h2>The same drug, mapped across every dose and interval.</h2>
       <p class="section-sub">
         Each cell is a full 14-day run at that dose and interval, with the drug's own
-        pharmacokinetics. The dark band is the selection window: too little drug to cure,
-        enough to reward resistance. Move the cursor across a cell to see the run behind it.
+        pharmacokinetics. Colour is the end state only, so a band of selection has to show
+        up as its own colour: ciprofloxacin flips from cure to failure across a single
+        column, while amoxicillin has a graded band of doses that neither cure nor fail.
+        Move the cursor across a cell to see the run behind it.
       </p>
     </div>
     <div class="landscape-body">
