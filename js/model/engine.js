@@ -349,9 +349,9 @@ export const VALIDATION = [
   {
     id: 'combination',
     title: 'Two drugs at a dose where one drug fails',
-    why: 'At 100 mg once daily ciprofloxacin alone selects a resistant population; adding gentamicin clears the infection instead, because a cell now needs two independent resistance mechanisms.',
-    cfg: { drugKey: 'ciprofloxacin', doseMg: 100, intervalH: 24, durationD: 7, comboKey: 'gentamicin', horizonDays: 10 },
-    compare: { drugKey: 'ciprofloxacin', doseMg: 100, intervalH: 24, durationD: 7, horizonDays: 10 },
+    why: 'At 100 mg once daily ciprofloxacin alone selects a resistant population from the one resistant cell per million already present; adding gentamicin clears the infection instead, because a cell now needs two independent resistance mechanisms.',
+    cfg: { drugKey: 'ciprofloxacin', doseMg: 100, intervalH: 24, durationD: 7, comboKey: 'gentamicin', horizonDays: 10, plasmidSeed: 1e-6 },
+    compare: { drugKey: 'ciprofloxacin', doseMg: 100, intervalH: 24, durationD: 7, horizonDays: 10, plasmidSeed: 1e-6 },
     check: (r, c) => r.endState.key === 'cleared' && c.metrics.finalResistantFraction > 0.5
   }
 ];

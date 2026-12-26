@@ -78,7 +78,10 @@ export function pkSummary(drug, doseTimesH, doseMg, opts = {}) {
   let timeAboveMic = 0;
   let timeAboveMpc = 0;
   let trough = Infinity;
-  const startOfLastDay = 24 * 6;
+  /* the last 24 h of the course, not a fixed window at the end of the horizon:
+     a five-day course has no drug in hours 144-168 and the index collapsed to zero. */
+  const lastDoseT = doseTimesH.length ? doseTimesH[doseTimesH.length - 1] : 0;
+  const startOfLastDay = Math.max(0, lastDoseT - 24);
   for (let t = 0; t <= horizon; t += dt) {
     const c = concentrationAt(drug, doseTimesH, doseMg, t);
     if (c > cmax) cmax = c;

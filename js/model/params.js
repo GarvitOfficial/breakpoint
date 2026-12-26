@@ -294,7 +294,11 @@ export const DRUGS = {
     micRange: [1, 4],
     ec50Ratio: 1.0,
     hill: 1.0,
-    kmax: 1.2,
+    /* Calibrated, not measured: beta-lactams at 4-8x MIC kill at roughly 2 log10/h in
+       vitro, and a standard 5-day oral course cures a susceptible infection. At 1.2/h
+       the kill rate only matched growth and no course ever cleared, which is wrong
+       clinically. Set against both anchors. */
+    kmax: 2.2,
     mpcRatio: 8,
     mpcSource: 'drlica2001',
     multipliers: { m1: 2, m2: 4, pl: 32 },
@@ -371,8 +375,8 @@ export const HOST = {
   inoculumOptions: [1e5, 1e6, 1e7, 1e8],
   /** A rare plasmid-bearing donor is already present at the start, the way a
    *  patient's gut flora seeds a wound or bladder with a resistance plasmid. */
-  plasmidSeedFraction: 1e-6,
-  plasmidSeedNote: 'One plasmid-carrying cell per million at the start of the infection.'
+  plasmidSeedFraction: 0,
+  plasmidSeedNote: 'Off by default: the infection starts fully susceptible. The beta-lactam preset seeds one plasmid-carrying cell per million, which is the clinically common case for a beta-lactam and the one that decides the outcome.'
 };
 
 export const SIM = {
