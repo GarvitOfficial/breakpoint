@@ -9,6 +9,6 @@
     <rect x="38" y="36" width="10" height="3.8" rx="1.9" fill="#a8321f" transform="rotate(-16 43 37.9)"/>
     <rect x="29" y="29" width="8.6" height="3.6" rx="1.8" fill="#d9a441" transform="rotate(38 33 30.8)"/>
   </g>
-  <text x="84" y="48" font-family="Iowan Old Style, Palatino Linotype, Palatino, Georgia, serif" font-size="34" font-weight="600" fill="#0f1419" letter-spacing="-0.5">Trough</text>
+  <text x="84" y="48" font-family="Iowan Old Style, Palatino Linotype, Palatino, Georgia, serif" font-size="34" font-weight="600" fill="#0f1419" letter-spacing="-0.5">Breakpoint</text>
   <text x="85" y="70" font-family="-apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" fill="#6c7480" letter-spacing="2.4">IN-HOST EVOLUTION LAB</text>
 </svg>
