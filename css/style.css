@@ -435,14 +435,20 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 }
 /* pan-y, not none: the plate and the wave sit where a thumb lands, and swallowing the
    gesture there traps the page. Horizontal drags still reach the pointer handlers. */
-#waveCanvas { width: 100%; height: 480px; display: block; touch-action: pan-y; }
+#waveCanvas { width: 100%; height: 620px; display: block; touch-action: pan-y; }
+/* the wave sits on a dark ground: it is the one full-width 3D surface on the page, and
+   the section reads as the anchor rather than as one more panel in a grid */
+.wave-wrap { background: #0c141b; border-color: #16222c; }
+.wave-wrap .legend { color: rgba(255,255,255,.62); }
+.wave-wrap .wave-note { color: rgba(255,255,255,.55); }
+.wave-wrap .btn-quiet, .wave-wrap .chip-quiet { color: rgba(255,255,255,.78); border-color: rgba(255,255,255,.20); background: transparent; }
 .wave-tools {
   position: absolute; top: 18px; right: 18px; z-index: 3;
   display: flex; align-items: center; gap: 8px;
 }
 .wave-foot { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 8px 10px 0; flex-wrap: wrap; }
 .wave-note { font-size: 12px; color: var(--muted); margin: 0; max-width: 58ch; }
-@media (max-width: 700px) { #waveCanvas { height: 340px; } }
+@media (max-width: 700px) { #waveCanvas { height: 420px; } }
 
 /* ── 3D dish ──────────────────────────────────────────────────────────── */
 .dish-section {
@@ -515,8 +521,10 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 .hero-stat { font-size: 12px; color: var(--muted); margin: 22px 0 0; max-width: 32em; }
 .hero-stat span { display: block; color: var(--faint); font-size: 10.5px; margin-top: 3px; }
 
-.stage-dish { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr); gap: 40px; align-items: center; padding: 0 clamp(20px, 5vw, 72px); max-width: 1280px; margin: 0 auto; width: 100%; }
-#diveDish { width: 100%; height: auto; max-height: 74vh; aspect-ratio: 1; }
+.stage-dish, .stage-colony { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr); gap: 40px; align-items: center; padding: 0 clamp(20px, 5vw, 72px); max-width: 1280px; margin: 0 auto; width: 100%; }
+#diveDish { width: 100%; height: auto; max-height: 70vh; aspect-ratio: 1.24; touch-action: pan-y; }
+#colonyCanvas { width: 100%; height: auto; max-height: 68vh; aspect-ratio: 1.1; touch-action: pan-y; }
+.dive-hint { font-size: 12px; color: var(--faint); margin-top: 12px; letter-spacing: .02em; }
 .dive-caption p { font-size: 15px; color: var(--ink-2); max-width: 30ch; }
 .dive-caption strong { font-family: var(--serif); font-size: 22px; font-weight: 600; letter-spacing: -.01em; display: block; margin-bottom: 10px; color: var(--ink); }
 
@@ -541,7 +549,7 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
   .stage-pack h1 { font-size: clamp(30px, 8vw, 40px); }
   .stage-pack .lede { font-size: 14px; }
   .hero-stat { display: none; }
-  .stage-dish { grid-template-columns: 1fr; gap: 16px; align-content: center; padding-top: 70px; }
+  .stage-dish, .stage-colony { grid-template-columns: 1fr; gap: 16px; align-content: center; padding-top: 70px; }
   .dive-caption p { max-width: none; }
   #pack { max-width: 420px; }
   .dive { height: 220vh; }
