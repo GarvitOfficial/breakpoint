@@ -1574,7 +1574,10 @@ function init() {
   /* dark ground: the surface is the anchor of its section, and a lit surface on a dark
      field is the one place on the page where the third dimension carries the eye */
   wave = createWave($('waveCanvas'), { dark: true });
-  dish3d = createDish3D($('dishCanvas'), { onFrame: onDishFrame });
+  /* vy is scaled with the taller card (0.54 x 560/640) so the plate keeps its size and
+     position and the extra 80 px is clearance under it, not a nudge downward */
+  dish3d = createDish3D($('dishCanvas'), { onFrame: onDishFrame, vy: 0.4725, distance: 7.6 });
+
   /* the hero plate: the same object, small, already lit and turning, so the first second
      of the page is dimensional rather than typographic */
   if ($('heroPlate')) {
