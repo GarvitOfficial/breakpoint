@@ -1269,3 +1269,15 @@ h1, .stage-pack h1 { font-size: clamp(38px, 5vw, var(--t-h1)); }
   .stage-cell svg { width: min(74vw, 68vh); }
   .stage-cell .dive-caption p { font-size: 13.5px; line-height: 1.5; }
 }
+
+/* the caption on a 3D level is held at partial opacity in js/dive.js, so the frame is never
+   half empty: the object keeps its column and the words stay in theirs. The canvas boxes are
+   deliberately untouched here - dish3dStair's fit is computed from them at init, and resizing
+   the box without refitting the camera shrank the plate to a stamp. */
+
+/* the receipt for the Run click: quiet, in the caption's own voice, no card and no border */
+.plate-receipt {
+  margin: 10px 0 0; font-size: 12.5px; line-height: 1.45;
+  color: rgba(246, 243, 234, .68); max-width: 34ch;
+}
+.plate-receipt[hidden] { display: none; }
