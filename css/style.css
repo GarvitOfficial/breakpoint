@@ -567,7 +567,8 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 }
 .hero-hint { margin-left: auto; color: var(--faint); font-size: 11px; }
 @media (max-width: 700px) {
-  #dishCanvas { height: 380px; }
+  /* the card is the plate's own band plus the HUD: at 380 the HUD took 43% of it */
+  #dishCanvas { height: 320px; }
   .dish3d-hud { gap: 16px; padding: 10px 12px; }
   .hud-value { font-size: 15px; }
 }
@@ -736,10 +737,15 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 }
 
 @media (max-width: 900px) {
-  /* the action row runs past the viewport otherwise, which hides Replay and Reset */
+  /* the action row runs past the viewport otherwise, which hides Replay and Reset, so it
+     wraps into two rows of 44 px buttons and the HUD ends up 167 px tall: 43% of a 348 px
+     card, with the plate left in the 42% under it. One row that scrolls sideways keeps
+     every target at 44 px and gives the plate the band back. */
   .dish3d-hud { flex-wrap: wrap; gap: 8px 14px; padding: 10px 12px; }
-  .hud-actions { flex-wrap: wrap; width: 100%; gap: 6px; }
-  .hud-actions .btn { flex: 1 1 auto; justify-content: center; }
+  .hud-block { flex: 0 0 auto; }
+  .hud-actions { flex-wrap: nowrap; width: 100%; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+  .hud-actions::-webkit-scrollbar { display: none; }
+  .hud-actions .btn { flex: 0 0 auto; justify-content: center; }
 
   /* one column, and a canvas small enough that the caption is not clipped away */
   .stage-dish, .stage-colony { grid-template-columns: 1fr; gap: 10px; align-content: center; padding-top: 64px; }
@@ -1311,6 +1317,23 @@ h1, .stage-pack h1 { font-size: clamp(38px, 5vw, var(--t-h1)); }
   #pack { max-width: min(94vw, 46vh); }
   .hero-controls { margin-top: 4px; }
   .pack-readout { font-size: 12px; }
+}
+
+/* a phone with the Safari toolbar showing is the default phone: 745px, not 844. There the
+   pack grew for the blister targets and pushed the DRUG/DOSE/EVERY/DAYS strip and the dose
+   readout past the bottom of the frame. The frame stops being a fixed height and the pack
+   is capped by the viewport's own height, so the strip and the readout land inside it. */
+@media (max-width: 900px) and (max-height: 800px) {
+  .dive-sticky { height: auto; min-height: calc(100svh - var(--masthead-h)); overflow: visible; }
+  /* the copy gives way before the pack does, but both give way: the headline drops a step
+     and the pack is capped by the viewport's own height */
+  .stage-pack h1 { font-size: clamp(24px, 6.6vw, 32px); line-height: 1.04; margin-bottom: 8px; }
+  .stage-pack .lede { font-size: 12.5px; line-height: 1.42; }
+  #pack { max-height: min(26svh, 210px); width: auto; }
+}
+@media (max-width: 900px) and (max-height: 680px) {
+  #pack { max-height: min(22svh, 170px); }
+  .stage-pack .hero-hint-inline { display: none; }
 }
 
 /* the cell caption ran past the bottom of the frame at 1440x900: the scene gives back a
