@@ -27,6 +27,15 @@ const CLASS_OF = (mask) => ((mask & 1) ? 1 : 0) + ((mask & 2) ? 1 : 0) + ((mask 
 
 const PRESETS = [
   {
+    /* the film's course: the cold pack with the four late doses taken, twelve of fifteen.
+       One click lands on the resistance branch, which the flat default never reaches. */
+    id: 'gaps',
+    label: 'The gaps you left',
+    note: 'Five days, three a day, and the last four doses skipped: twelve of fifteen taken. The troughs do the selecting.',
+    cfg: { drugKey: 'amoxicillin', doseMg: 500, intervalH: 8, durationD: 5, adherence: 1, comboKey: 'none', inoculum: 1e7, plasmidSeed: 0, seed: 4242,
+      pattern: [1,1,1,1,1,1,1,0,1,0,1,1,1,1,0] }
+  },
+  {
     id: 'standard',
     label: 'Standard course',
     note: 'Amoxicillin 500 mg three times a day for five days, every dose taken.',
@@ -147,9 +156,13 @@ function syncPresetActive() {
 }
 
 function applyPreset(p) {
-  Object.assign(state, p.cfg);
-  /* a preset is a clean schedule: the pressed set belongs to the pack, not to it */
-  state.dosePattern = null;
+  const pattern = p.cfg.pattern || null;
+  const cfg = Object.assign({}, p.cfg);
+  delete cfg.pattern;
+  Object.assign(state, cfg);
+  /* a preset is a clean schedule: the pressed set belongs to the pack, not to it, unless
+     the preset names the exact course it wants the reader to see */
+  state.dosePattern = pattern ? pattern.slice() : null;
   state.preset = p.id;
   syncPresetActive();
   syncControls();
@@ -643,7 +656,12 @@ function renderVerdict() {
      read from the same result the tiles use, and the full panel stays in the lab. */
   const rc = $('plateReceipt');
   if (rc) {
-    rc.textContent = `${n.title} Resistance at day 14 ${(m.finalResistantFraction * 100).toFixed(1)}%. %T>MIC ${Math.round(m.fractionAboveMic * 100)}%.`;
+    /* a verdict, not a fourth paragraph: the clause in bold serif, the two numbers in a
+       small tabular row under a hairline. The height is reserved by CSS so the plate
+       cannot jump when Run writes it. */
+    rc.innerHTML = `<strong>${n.title}</strong>`
+      + `<span class="receipt-nums"><span>Resistance at day 14 <b>${(m.finalResistantFraction * 100).toFixed(1)}%</b></span>`
+      + `<span>%T>MIC <b>${Math.round(m.fractionAboveMic * 100)}%</b></span></span>`;
     rc.hidden = false;
   }
   $('verdictTitle').textContent = n.title;
@@ -670,6 +688,27 @@ function renderVerdict() {
     { k: 'Doses taken', v: `${m.doses}`, s: `of ${Math.ceil((state.durationD * 24) / state.intervalH)} scheduled`, g: 'Counted from the blisters you pressed, not from the prescription.' }
   ];
 
+  /* the tile counts the 8x marker, the population can be entirely non-wild-type: say both,
+     from the genotype series, so the panel cannot be read as "a third resistant" */
+  const foot = $('metricsFoot');
+  if (foot) {
+    const gi = result.series.genotypes;
+    const last = gi[0] ? gi[0].length - 1 : -1;
+    if (last >= 0) {
+      const share = (mask) => {
+        const g = GENOTYPES.find((x) => x.mask === mask);
+        return g ? (gi[g.index][last] || 0) : 0;
+      };
+      const wt = share(0);
+      const single = GENOTYPES.filter((g) => g.mask && (g.mask & (g.mask - 1)) === 0)
+        .reduce((a, g) => a + (gi[g.index][last] || 0), 0);
+      const multi = 1 - wt - single;
+      if (wt < 0.005 && single > 0.01 && multi > 0.01) {
+        foot.textContent = `No wild-type cells remain: ${(single * 100).toFixed(1)}% carry one mechanism at 4x MIC, ${(multi * 100).toFixed(1)}% carry two or more at 8x or more.`;
+        foot.hidden = false;
+      } else { foot.hidden = true; foot.textContent = ''; }
+    }
+  }
   $('metrics').innerHTML = tiles.map((t) => `
     <div class="${t.tone ? 'is-' + t.tone + '-tile' : ''}">
       <dt>${t.k}</dt>
@@ -1565,7 +1604,7 @@ function init() {
   const fitPlates = () => {
     /* the plate is 3.0 by 1.45 world units, so its radius is about 1.67: fitting that to
        90% of the container keeps the whole staircase inside the frame at any size */
-    if (diveDish && diveDish.fit) diveDish.fit(1.67, 1.55);
+    if (diveDish && diveDish.fit) diveDish.fit(1.67, 1.18);
   };
   fitPlates();
   window.addEventListener('resize', fitPlates);
