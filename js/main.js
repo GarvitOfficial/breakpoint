@@ -713,7 +713,12 @@ function narrative(r) {
        did not hold, whatever share of it is resistant */
     const held = m.finalTotal < 1e8;
     return {
-      title: held ? 'The infection held, and resistance grew inside it.' : 'Resistance took the population over.',
+      /* this branch only runs below half: anything above half returns "Resistance won."
+         earlier, so the old title here claimed a majority the branch can never have. Only
+         the title changes; every number in this branch is untouched. */
+      title: held
+        ? 'The infection held, and resistance grew inside it.'
+        : 'The population came back resistant, and the course did not clear it.',
       text: held
         ? `${resPct}% of the population ended resistant, concentrated in ${dominant}. The course suppressed the load without clearing the reservoir, which is how a treatable infection becomes a recurring one.`
         : `${resPct}% of the population ended resistant, concentrated in ${dominant}, and the load finished at ${fmtNum(m.finalTotal)} CFU/mL: the course did not hold the infection, it selected a population that can live with the drug.`
