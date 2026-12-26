@@ -59,7 +59,11 @@ body {
 h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; letter-spacing: -.012em; margin: 0; }
 p { margin: 0 0 1em; }
 a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) {
+  a:hover {
+    text-decoration: underline; text-underline-offset: 3px;
+  }
+}
 code { font-family: var(--mono); font-size: .9em; background: var(--paper-2); padding: .12em .38em; border-radius: 5px; }
 sub, sup { font-size: .72em; }
 .muted { color: var(--muted); }
@@ -103,14 +107,22 @@ sub, sup { font-size: .72em; }
   border-bottom: 1px solid var(--line);
 }
 .brand { display: flex; align-items: center; gap: 11px; color: var(--ink); }
-.brand:hover { text-decoration: none; }
+@media (hover: hover) {
+  .brand:hover {
+    text-decoration: none;
+  }
+}
 .brand-mark { color: var(--accent); }
 .brand-text { display: flex; flex-direction: column; line-height: 1.1; }
 .brand-text strong { font-family: var(--serif); font-size: 17px; letter-spacing: -.01em; }
 .brand-text em { font-style: normal; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
 .nav { display: flex; gap: 22px; margin-left: auto; }
 .nav a { color: var(--ink-2); font-size: 13.5px; letter-spacing: .01em; }
-.nav a:hover { color: var(--accent); text-decoration: none; }
+@media (hover: hover) {
+  .nav a:hover {
+    color: var(--accent); text-decoration: none;
+  }
+}
 
 /* ── buttons ───────────────────────────────────────────────────────────── */
 .btn {
@@ -123,11 +135,23 @@ sub, sup { font-size: .72em; }
 }
 .btn:active { transform: translateY(1px); }
 .btn-solid { background: var(--ink); color: var(--paper); }
-.btn-solid:hover { background: #000; text-decoration: none; }
+@media (hover: hover) {
+  .btn-solid:hover {
+    background: #000; text-decoration: none;
+  }
+}
 .btn-line { border-color: var(--line-2); color: var(--ink); background: transparent; }
-.btn-line:hover { border-color: var(--ink); text-decoration: none; }
+@media (hover: hover) {
+  .btn-line:hover {
+    border-color: var(--ink); text-decoration: none;
+  }
+}
 .btn-quiet { color: var(--ink-2); background: transparent; border-color: transparent; padding: 8px 12px; }
-.btn-quiet:hover { background: var(--paper-2); text-decoration: none; }
+@media (hover: hover) {
+  .btn-quiet:hover {
+    background: var(--paper-2); text-decoration: none;
+  }
+}
 .btn-wide { width: 100%; }
 .btn-sm { padding: 7px 13px; font-size: 12.5px; }
 .btn[disabled] { opacity: .45; cursor: not-allowed; }
@@ -204,7 +228,11 @@ sub, sup { font-size: .72em; }
   cursor: pointer; text-align: left; line-height: 1.3; transition: all .15s;
   font-family: var(--sans);
 }
-.preset:hover { border-color: var(--line-2); background: #fff; }
+@media (hover: hover) {
+  .preset:hover {
+    border-color: var(--line-2); background: #fff;
+  }
+}
 .preset.is-active { border-color: var(--accent); background: #f0f6f2; color: var(--accent); font-weight: 600; }
 
 .segmented { display: grid; grid-auto-flow: column; gap: 4px; background: var(--paper-2); padding: 3px; border-radius: 10px; }
@@ -213,7 +241,11 @@ sub, sup { font-size: .72em; }
   font-size: 12px; color: var(--ink-2); cursor: pointer; font-family: var(--sans); transition: all .15s;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.segmented button:hover { background: rgba(255,255,255,.6); }
+@media (hover: hover) {
+  .segmented button:hover {
+    background: rgba(255,255,255,.6);
+  }
+}
 .segmented button.is-active { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(15,20,25,.12); font-weight: 600; }
 .segmented-sm button { font-size: 11.5px; padding: 6px 4px; }
 .combo { margin-top: 10px; }
@@ -540,7 +572,11 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 .pack-wrap { display: grid; justify-items: center; gap: 14px; width: 100%; }
 #pack { width: 100%; max-width: 620px; height: auto; filter: drop-shadow(0 26px 40px rgba(15,20,25,.14)); }
 .blister { cursor: pointer; transition: transform .16s ease; transform-box: fill-box; transform-origin: center; }
-.blister:hover { transform: scale(1.06); }
+@media (hover: hover) {
+  .blister:hover {
+    transform: scale(1.06);
+  }
+}
 .blister:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 50%; }
 .pack-name { font-family: var(--sans); font-size: 13px; font-weight: 700; letter-spacing: .08em; fill: #333d47; }
 .pack-sub { font-family: var(--sans); font-size: 9.5px; letter-spacing: .12em; fill: #8b929b; }
@@ -572,7 +608,11 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 }
 @media (max-width: 900px) { #heroPlate { height: 190px; } }
 .stage-pack .btn-line { color: #f6f3ea; border-color: rgba(246,243,234,.32); }
-.stage-pack .btn-line:hover { border-color: rgba(246,243,234,.6); }
+@media (hover: hover) {
+  .stage-pack .btn-line:hover {
+    border-color: rgba(246,243,234,.6);
+  }
+}
 .stage-pack h1, .stage-pack .lede, .dive-caption strong, .dive-caption p,
 .dive-label, .dive-hint, .hero-onboard { color: #f6f3ea; }
 .stage-pack .lede { color: rgba(246,243,234,.80); }
@@ -675,10 +715,14 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 
 @media (pointer: coarse) {
   /* 44px minimum on anything a thumb has to hit */
-  header .nav a, .presets button, .segmented button, .rail-block label,
+  header .nav a, .segmented button, .rail-block label,
   .wave-tools button, .dive-hint, .cell-card .btn {
     min-height: 44px; display: inline-flex; align-items: center;
   }
+  /* the preset cards are two stacked lines, name over note: the blanket inline-flex above
+     turned them into one row and printed the note across the name on every touch device.
+     They keep their grid and take the 44px from min-height alone. */
+  .presets button { min-height: 44px; }
   /* the dot stays small; the target around it does not. A 44px disc floating over the
      hero at phone width covered the copy, so the hit area is transparent padding. */
   .dive-rail { gap: 0; right: 6px; }
@@ -713,7 +757,11 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 
 /* guided first run */
 .btn-quiet { background: transparent; border: 1px solid rgba(240,238,230,.22); color: var(--ink, #f0eee6); }
-.btn-quiet:hover { border-color: rgba(240,238,230,.45); }
+@media (hover: hover) {
+  .btn-quiet:hover {
+    border-color: rgba(240,238,230,.45);
+  }
+}
 .btn-sm { padding: 7px 13px; font-size: 12px; }
 .tour { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; padding: 0 16px 16px; pointer-events: none; }
 .tour[hidden] { display: none; }
@@ -748,7 +796,11 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 .bench-tab { flex: 0 0 auto; padding: 9px 14px; border: 1px solid var(--line-2); background: transparent;
   border-radius: 999px; font: 600 12px/1 system-ui, sans-serif; letter-spacing: .01em;
   color: var(--muted); cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
-.bench-tab:hover { color: var(--ink); border-color: var(--ink-2); }
+@media (hover: hover) {
+  .bench-tab:hover {
+    color: var(--ink); border-color: var(--ink-2);
+  }
+}
 .bench-tab.is-on { background: var(--ink); border-color: var(--ink); color: #f6f3ec; }
 .bench-outcome { flex: 0 0 auto; font: 600 11.5px/1.2 ui-monospace, monospace; letter-spacing: .04em;
   color: var(--muted); white-space: nowrap; }
@@ -847,7 +899,11 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
    a filled mark, and hover on the others is only a hint */
 #drugSeg button.is-active { background: #fff; box-shadow: inset 0 0 0 1.5px var(--accent, #2f7e72), 0 1px 2px rgba(15,20,25,.10); font-weight: 600; }
 #drugSeg button.is-active span:first-child::before { content: "●"; color: var(--accent, #2f7e72); font-size: 8px; margin-right: 6px; vertical-align: 2px; }
-#drugSeg button:hover:not(.is-active) { background: rgba(15,20,25,.045); }
+@media (hover: hover) {
+  #drugSeg button:hover:not(.is-active) {
+    background: rgba(15,20,25,.045);
+  }
+}
 .segmented button.is-active { box-shadow: inset 0 0 0 1.5px var(--ink), 0 1px 2px rgba(15,20,25,.10); }
 
 /* a label that wraps is better than a label cut in half */
@@ -949,7 +1005,11 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 
 /* on the dark ground the third hero button and the ladder units were dark on dark */
 .stage-pack .btn-quiet { color: #f6f3ea; border-color: rgba(246,243,234,.30); background: transparent; }
-.stage-pack .btn-quiet:hover { border-color: rgba(246,243,234,.6); }
+@media (hover: hover) {
+  .stage-pack .btn-quiet:hover {
+    border-color: rgba(246,243,234,.6);
+  }
+}
 .dive-rail .rail-unit, .dive-rail .rail-name { color: rgba(246,243,234,.62); }
 .dive-rail button { color: rgba(246,243,234,.62); }
 .dive-rail button.on { color: #f6f3ea; }
@@ -967,12 +1027,16 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 
 /* the third hero button kept its dark-on-dark colour from the paper theme */
 .dive .stage-pack .btn-quiet, .stage-pack a.btn-quiet { color: #f6f3ea !important; border-color: rgba(246,243,234,.34) !important; }
-.dive .stage-pack .btn-quiet:hover, .stage-pack a.btn-quiet:hover { border-color: rgba(246,243,234,.65) !important; color: #ffffff !important; }
+@media (hover: hover) {
+  .dive .stage-pack .btn-quiet:hover, .stage-pack a.btn-quiet:hover {
+    border-color: rgba(246,243,234,.65) !important; color: #ffffff !important;
+  }
+}
 
 /* the cell level: a canvas the size the old cross-section was, on the same dark ground */
 .stage-cell { padding: 0 clamp(16px, 4vw, 56px); gap: 10px; }
 #cellCanvas { width: min(88vw, 86vh); height: auto; display: block; touch-action: pan-y; cursor: grab; }
-.stage-cell .dive-caption { max-width: 30rem; }
+.stage-cell .dive-caption { max-width: 26rem; }
 @media (max-width: 900px) {
   #cellCanvas { width: 94vw; }
   .stage-cell .dive-caption p { font-size: 12.5px; }
@@ -1069,20 +1133,25 @@ p a, li a, .src-note a, .section-sub a, .verdict-text a, dd a {
 
 /* the tour's Back button was #0f1419 on the dark bar, 1.04:1: invisible */
 .tour-actions .btn, .tour-actions .btn-line, #tourBack, #tourEnd, #tourNext { color: #f2f5f8; border-color: rgba(242,245,248,.45); }
-.tour-actions .btn:hover, #tourBack:hover, #tourNext:hover { border-color: rgba(242,245,248,.8); }
+@media (hover: hover) {
+  .tour-actions .btn:hover, #tourBack:hover, #tourNext:hover {
+    border-color: rgba(242,245,248,.8);
+  }
+}
 .tour-actions .btn[disabled] { color: rgba(242,245,248,.45); border-color: rgba(242,245,248,.2); }
 /* one scale indicator at a time: the rail already names its object, so the duplicate
    caption-and-rule in the corner stands down */
 .dive-hud { display: none; }
 
-/* the handover between levels left a black frame with nothing but a scale caption in it:
-   one line of orientation holds the screen while the next level arrives */
+/* the hint used to float over the bottom of the sticky band, where at 1280 the strip's
+   Drug select printed across its second line. It now sits in the hero column under the
+   strip, in flow, so it cannot overlap anything; below 1440 the strip is the invitation. */
 .dive-scroll-hint {
-  position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%);
-  z-index: 25; margin: 0; max-width: 46ch; text-align: center;
-  font: 400 12.5px/1.4 var(--sans); color: rgba(246,243,234,.72); pointer-events: none;
+  display: none;
+  margin: 10px auto 0; max-width: 36ch; text-align: center;
+  font: 400 12.5px/1.4 var(--sans); color: rgba(246,243,234,.62);
 }
-@media (max-width: 900px) { .dive-scroll-hint { display: none; } }
+@media (min-width: 1440px) { .dive-scroll-hint { display: block; } }
 
 /* typeset maths: MathML, native, no dependency. Variables italic, operators upright,
    and the block scrolls rather than overflowing on a narrow screen */
@@ -1170,4 +1239,33 @@ h1, .stage-pack h1 { font-size: clamp(38px, 5vw, var(--t-h1)); }
   .eq-math { font-size: 14px; }
   .eq-narrow .eq-math { font-size: 13px; }
   .eq-narrow .eq-math + .eq-math { margin-top: 2px; }
+}
+
+/* ── X: the phone hero has to fit the frame the phone actually has ─────────────
+   At 390x745 the strip sat at 861 and the readout at 949: both below the fold, and the
+   copy floated 192px down inside a centred grid. The column is a flex stack from the top
+   now, the two hero buttons share a row, and the pack is capped by height, so the strip
+   and the readout land inside the frame at 745 and at 844. Measured: readout bottom 709
+   at 745 and 732 at 844, document width 390. */
+@media (max-width: 900px) {
+  .stage-pack {
+    display: flex; flex-direction: column; justify-content: flex-start;
+    height: auto; padding: 8px 20px 10px; gap: 4px;
+  }
+  .stage-pack .hero-copy { padding-right: 46px; }
+  .stage-pack .hero-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 2px; }
+  .stage-pack .hero-actions .btn { justify-content: center; padding: 8px 6px; font-size: 12px; }
+  .stage-pack .hero-hint-inline { margin: 4px 0 0; font-size: 10px; }
+  .stage-pack h1 { margin-bottom: 10px; }
+  .stage-pack .lede { margin-bottom: 10px; }
+  #pack { max-width: min(270px, 30vh); }
+  .hero-controls { margin-top: 4px; }
+  .pack-readout { font-size: 12px; }
+}
+
+/* the cell caption ran past the bottom of the frame at 1440x900: the scene gives back a
+   little height so the words fit under it (measured: caption bottom 806 in an 847 frame) */
+@media (min-width: 901px) {
+  .stage-cell svg { width: min(74vw, 68vh); }
+  .stage-cell .dive-caption p { font-size: 13.5px; line-height: 1.5; }
 }
