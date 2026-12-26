@@ -1,0 +1,1133 @@
+/**
+ * Trough — application shell.
+ *
+ * One state object, one simulation, five views. Controls recompute the run and
+ * every panel redraws from the same result, so the numbers on screen can never
+ * disagree with each other.
+ */
+
+import { DRUGS, HOST, SIM, MECHANISMS, GENOTYPES, SOURCES, genotypeCost, genotypeMic } from './model/params.js';
+import { simulate, runValidation, micDistribution, VALIDATION } from './model/engine.js';
+import {
+  drawPopulation, drawPk, drawComposition, drawHistogram, drawMechanisms, fmtNum
+} from './ui/chart.js';
+import { createDish } from './ui/dish.js';
+import { createWave } from './ui/wave.js';
+import { simulatePlate, plateSummary } from './model/spatial.js';
+import { createDish3D } from './ui/dish3d.js';
+import { createDish2D } from './ui/dish2d.js';
+import { createDive } from './dive.js';
+
+const CLASS_COLORS = ['#2f7e72', '#d9a441', '#c25a25', '#a8321f'];
+const CLASS_LABELS = ['Wild type', 'One mechanism', 'Two mechanisms', 'Three mechanisms'];
+const CLASS_OF = (mask) => ((mask & 1) ? 1 : 0) + ((mask & 2) ? 1 : 0) + ((mask & 4) ? 1 : 0);
+
+const PRESETS = [
+  {
+    id: 'standard',
+    label: 'Standard course',
+    note: 'Ciprofloxacin 500 mg twice daily for a week, every dose taken.',
+    cfg: { drugKey: 'ciprofloxacin', doseMg: 500, intervalH: 12, durationD: 7, adherence: 1, comboKey: 'none', inoculum: 1e7, seed: 4242 }
+  },
+  {
+    id: 'missed',
+    label: 'Missed doses',
+    note: 'The same prescription, half the doses forgotten.',
+    cfg: { drugKey: 'ciprofloxacin', doseMg: 500, intervalH: 12, durationD: 7, adherence: 0.5, comboKey: 'none', inoculum: 1e7, seed: 1 }
+  },
+  {
+    id: 'halfdose',
+    label: 'Half dose',
+    note: '250 mg once daily: enough to suppress the wild type, not enough to clear it.',
+    cfg: { drugKey: 'ciprofloxacin', doseMg: 250, intervalH: 24, durationD: 7, adherence: 1, comboKey: 'none', inoculum: 1e7, seed: 4242 }
+  },
+  {
+    id: 'early',
+    label: 'Stopped early',
+    note: 'A full dose, but the course ends after two days.',
+    cfg: { drugKey: 'ciprofloxacin', doseMg: 500, intervalH: 12, durationD: 2, adherence: 1, comboKey: 'none', inoculum: 1e7, seed: 4242 }
+  },
+  {
+    id: 'combo',
+    label: 'Two drugs',
+    note: 'The dose that fails alone, paired with gentamicin.',
+    cfg: { drugKey: 'ciprofloxacin', doseMg: 100, intervalH: 24, durationD: 7, adherence: 1, comboKey: 'gentamicin', inoculum: 1e7, seed: 4242 }
+  },
+  {
+    id: 'plasmid',
+    label: 'Beta-lactam',
+    note: 'Amoxicillin against an E. coli that already carries a resistance plasmid.',
+    cfg: { drugKey: 'amoxicillin', doseMg: 500, intervalH: 8, durationD: 7, adherence: 1, comboKey: 'none', inoculum: 1e7, seed: 4242 }
+  }
+];
+
+const state = {
+  drugKey: 'amoxicillin',
+  doseMg: 500,
+  intervalH: 8,
+  durationD: 5,
+  adherence: 1,
+  comboKey: 'none',
+  inoculum: 1e7,
+  seed: 4242,
+  preset: 'standard'
+};
+
+let result = null;
+let playhead = 1;
+let playing = false;
+let rafId = null;
+let hoverIndex = null;
+let dish = null;
+let wave = null;
+let dish3d = null;
+let heroDish3d = null;
+let spatial = null;
+let spatialTimer = null;
+let diveDish = null;
+let diveSim = null;
+let dive = null;
+let lastDishIndex = -1;
+let landscape = null;
+let landscapeBusy = false;
+let hoveredCell = null;
+
+const $ = (id) => document.getElementById(id);
+
+/* ───────────────────────────── boot ───────────────────────────── */
+
+function boot() {
+  const steps = [...document.querySelectorAll('#bootSteps li')];
+  const bar = $('bootBar');
+  const marks = [120, 420, 760, 1050];
+  marks.forEach((ms, i) => {
+    setTimeout(() => {
+      steps.forEach((s, j) => {
+        s.classList.toggle('is-active', j === i);
+        s.classList.toggle('is-done', j < i);
+      });
+      bar.style.width = `${((i + 1) / steps.length) * 100}%`;
+    }, ms);
+  });
+  setTimeout(() => {
+    steps.forEach((s) => { s.classList.remove('is-active'); s.classList.add('is-done'); });
+    $('boot').classList.add('is-done');
+    setTimeout(() => { $('boot').style.display = 'none'; }, 600);
+  }, 1250);
+}
+
+/* ───────────────────────────── controls ───────────────────────────── */
+
+function buildPresets() {
+  const wrap = $('presets');
+  wrap.innerHTML = '';
+  for (const p of PRESETS) {
+    const b = document.createElement('button');
+    b.className = 'preset';
+    b.textContent = p.label;
+    b.dataset.preset = p.id;
+    b.title = p.note;
+    b.addEventListener('click', () => applyPreset(p));
+    wrap.appendChild(b);
+  }
+  syncPresetActive();
+}
+
+function syncPresetActive() {
+  document.querySelectorAll('.preset').forEach((el) => {
+    el.classList.toggle('is-active', el.dataset.preset === state.preset);
+  });
+}
+
+function applyPreset(p) {
+  Object.assign(state, p.cfg);
+  state.preset = p.id;
+  syncPresetActive();
+  syncControls();
+  computeAndRender(true);
+}
+
+function buildDrugSeg() {
+  const seg = $('drugSeg');
+  seg.innerHTML = '';
+  seg.classList.add('segmented-vert');
+  for (const key of Object.keys(DRUGS)) {
+    const drug = DRUGS[key];
+    const b = document.createElement('button');
+    b.innerHTML = `<span>${drug.name}</span><span class="drug-class">${drug.className.split(' ')[0]}</span>`;
+    b.dataset.drug = key;
+    b.setAttribute('role', 'radio');
+    b.addEventListener('click', () => {
+      if (state.drugKey === key) return;
+      state.drugKey = key;
+      const d = DRUGS[key];
+      state.doseMg = d.doseMg;
+      state.intervalH = d.intervalH;
+      if (state.comboKey === key) state.comboKey = 'none';
+      state.preset = null;
+      syncPresetActive();
+      syncControls();
+      computeAndRender(true);
+    });
+    seg.appendChild(b);
+  }
+}
+
+function buildIntervalSeg() {
+  const seg = $('intervalSeg');
+  seg.innerHTML = '';
+  const drug = DRUGS[state.drugKey];
+  for (const h of drug.intervalOptions) {
+    const b = document.createElement('button');
+    b.textContent = `${h} h`;
+    b.dataset.interval = String(h);
+    b.setAttribute('role', 'radio');
+    b.addEventListener('click', () => {
+      state.intervalH = h;
+      state.preset = null;
+      syncPresetActive();
+      syncControls();
+      computeAndRender(true);
+    });
+    seg.appendChild(b);
+  }
+}
+
+function buildComboSeg() {
+  const seg = $('comboSeg');
+  seg.innerHTML = '';
+  const options = Object.keys(DRUGS).filter((k) => k !== state.drugKey);
+  for (const key of options) {
+    const b = document.createElement('button');
+    b.textContent = DRUGS[key].name;
+    b.dataset.combo = key;
+    b.setAttribute('role', 'radio');
+    b.addEventListener('click', () => {
+      state.comboKey = key;
+      state.preset = null;
+      syncPresetActive();
+      syncControls();
+      computeAndRender(true);
+    });
+    seg.appendChild(b);
+  }
+  const none = document.createElement('button');
+  none.textContent = 'None';
+  none.dataset.combo = 'none';
+  none.setAttribute('role', 'radio');
+  none.addEventListener('click', () => {
+    state.comboKey = 'none';
+    state.preset = null;
+    syncPresetActive();
+    syncControls();
+    computeAndRender(true);
+  });
+  seg.appendChild(none);
+}
+
+function syncControls() {
+  const drug = DRUGS[state.drugKey];
+  document.querySelectorAll('#drugSeg button').forEach((b) => {
+    b.classList.toggle('is-active', b.dataset.drug === state.drugKey);
+    b.setAttribute('aria-checked', String(b.dataset.drug === state.drugKey));
+  });
+  buildIntervalSeg();
+  document.querySelectorAll('#intervalSeg button').forEach((b) => {
+    b.classList.toggle('is-active', Number(b.dataset.interval) === state.intervalH);
+  });
+  buildComboSeg();
+  document.querySelectorAll('#comboSeg button').forEach((b) => {
+    b.classList.toggle('is-active', b.dataset.combo === state.comboKey);
+  });
+  $('comboToggle').checked = state.comboKey !== 'none';
+  $('comboSeg').hidden = state.comboKey === 'none';
+
+  const dose = $('dose');
+  dose.max = Math.max(...drug.doseOptions) * 2.4;
+  dose.value = state.doseMg;
+  $('doseOut').textContent = `${state.doseMg} mg`;
+  $('duration').value = state.durationD;
+  $('durationOut').textContent = `${state.durationD} day${state.durationD > 1 ? 's' : ''}`;
+  $('adherence').value = Math.round(state.adherence * 100);
+  $('adherenceOut').textContent = `${Math.round(state.adherence * 100)}%`;
+  $('inoculum').value = String(state.inoculum);
+  $('drugNote').textContent = `${drug.className}. ${drug.mechanismOfAction}`;
+}
+
+/* ───────────────────────────── compute ───────────────────────────── */
+
+function computeAndRender(full = true) {
+  result = simulate({
+    drugKey: state.drugKey,
+    doseMg: state.doseMg,
+    intervalH: state.intervalH,
+    durationD: state.durationD,
+    adherence: state.adherence,
+    comboKey: state.comboKey,
+    inoculum: state.inoculum,
+    seed: state.seed,
+    horizonDays: SIM.horizonDays
+  });
+  playhead = 1;
+  scheduleSpatial();
+  if (wave) {
+    wave.setResult(result);
+    updateWaveNote();
+  }
+  if (full) {
+    renderAll(1);
+    renderVerdict();
+    scheduleLandscape();
+  }
+}
+
+/* ───────────────────────────── rendering ───────────────────────────── */
+
+function sampleIndex(p) {
+  const n = result.series.timeH.length;
+  return Math.max(0, Math.min(n - 1, Math.round(p * (n - 1))));
+}
+
+function classShares(idx) {
+  const g = result.series.genotypes;
+  const shares = [0, 0, 0, 0];
+  for (const gen of GENOTYPES) shares[CLASS_OF(gen.mask)] += g[gen.index][idx] || 0;
+  const sum = shares.reduce((a, b) => a + b, 0) || 1;
+  return shares.map((v) => v / sum);
+}
+
+function mechShares(idx) {
+  const g = result.series.genotypes;
+  const out = [0, 0, 0];
+  for (const gen of GENOTYPES) {
+    if (gen.hasM1) out[0] += g[gen.index][idx] || 0;
+    if (gen.hasM2) out[1] += g[gen.index][idx] || 0;
+    if (gen.hasPl) out[2] += g[gen.index][idx] || 0;
+  }
+  return out;
+}
+
+function renderAll(p) {
+  if (!result) return;
+  const s = result.series;
+  const idx = sampleIndex(p);
+
+  drawPopulation($('chartPop'), {
+    times: s.timeH,
+    total: s.total,
+    active: s.active,
+    threshold: SIM.clearanceThreshold,
+    progress: p,
+    hoverIndex,
+    drugWindow: [0, state.durationD * 24]
+  });
+
+  drawPk($('chartPk'), {
+    times: s.timeH,
+    conc: s.conc,
+    comboConc: result.comboDrug ? s.comboConc : null,
+    comboName: result.comboDrug ? result.comboDrug.name : null,
+    mic: result.drug.mic0,
+    mpc: result.metrics.mpc,
+    doseTimes: result.schedule,
+    courseEndH: state.durationD * 24,
+    progress: p
+  });
+
+  const layers = [0, 1, 2, 3].map((k) => ({
+    color: CLASS_COLORS[k],
+    values: GENOTYPES.filter((g) => CLASS_OF(g.mask) === k).reduce(
+      (acc, g) => acc.map((v, i) => v + (s.genotypes[g.index][i] || 0)), new Array(s.timeH.length).fill(0)
+    )
+  })).filter((l) => l.values.some((v) => v > 0));
+
+  drawComposition($('chartComp'), { times: s.timeH, layers, progress: p });
+
+  const bins = micDistribution(result, idx);
+  drawHistogram($('chartMic'), { bins, highlightFold: result.series.micShift[idx] });
+
+  const mechSeries = [0, 1, 2].map((k) => ({
+    color: ['#1d6fa5', '#c2761a', '#6a4fa3'][k],
+    values: GENOTYPES.reduce(
+      (acc, g) => acc.map((v, i) => v + (g.mask & [1, 2, 4][k] ? (s.genotypes[g.index][i] || 0) : 0)),
+      new Array(s.timeH.length).fill(0)
+    )
+  }));
+  drawMechanisms($('chartMech'), { times: s.timeH, series: mechSeries, progress: p });
+
+  // dish
+  const shares = classShares(idx);
+  const pressure = Math.min(1, s.conc[idx] / Math.max(result.drug.mic0 * 4, 1e-9));
+  if (dish) dish.setDistribution(shares, pressure);
+
+  // chips
+  const day = s.timeH[idx] / 24;
+  $('chipDay').textContent = `day ${day.toFixed(1)}`;
+  $('chipOutcome').textContent = `${fmtNum(s.total[idx])} CFU/mL`;
+  $('chipOutcome').className = 'chip ' + (s.total[idx] < 1e2 ? 'chip-good' : s.total[idx] > 1e7 ? 'chip-bad' : 'chip-warn');
+
+  // legends
+  $('legendPop').innerHTML = `
+    <span><i style="background:#0f1419"></i>total viable</span>
+    <span><i style="background:#2f7e72"></i>actively growing</span>
+    <span><i style="background:rgba(47,126,114,.22)"></i>dormant reservoir</span>`;
+  $('legendPk').innerHTML = `
+    <span><i style="background:#1d6fa5"></i>${result.drug.name} (free)</span>
+    ${result.comboDrug ? `<span><i style="background:#7a4fa3"></i>${result.comboDrug.name}</span>` : ''}
+    <span><i style="background:#2f7e72"></i>MIC ${result.drug.mic0} mg/L</span>
+    <span><i style="background:#a8321f"></i>MPC ${result.metrics.mpc.toFixed(2)} mg/L</span>`;
+  $('legendComp').innerHTML = CLASS_LABELS.map(
+    (l, i) => `<span><i class="sq" style="background:${CLASS_COLORS[i]}"></i>${l}</span>`
+  ).join('');
+  $('legendMech').innerHTML = [
+    ['#1d6fa5', 'target-site'],
+    ['#c2761a', 'reduced uptake'],
+    ['#6a4fa3', 'plasmid']
+  ].map(([c, l]) => `<span><i style="background:${c}"></i>${l}</span>`).join('');
+}
+
+/* ── 3D dish ─────────────────────────────────────────────────────────── */
+
+function spatialConfig(extra = {}) {
+  return {
+    drugKey: state.drugKey,
+    seed: state.seed,
+    ...extra
+  };
+}
+
+function scheduleSpatial(extra = {}, jumpToH = null) {
+  const loading = $('dishLoading');
+  if (loading) loading.hidden = false;
+  clearTimeout(spatialTimer);
+  spatialTimer = setTimeout(() => {
+    spatial = simulatePlate(spatialConfig(extra));
+    if (dish3d) dish3d.setSim(spatial);
+  
+    if (jumpToH != null && dish3d) dish3d.setFrame(Math.round(jumpToH / 6));
+    lastDishIndex = -1;
+    if (loading) loading.hidden = true;
+    updateDishNote(extra.seedEvent || null);
+  }, 80);
+}
+
+function onDishFrame(info) {
+  if (!spatial) return;
+  if (info.index === lastDishIndex) return;
+  lastDishIndex = info.index;
+  const f = spatial.frames[info.index];
+  let total = 0;
+  let res = 0;
+  let front = 0;
+  for (let c = 0; c < spatial.CELLS; c++) {
+    const d = f.density[c];
+    total += d;
+    res += d * f.resistant[c];
+  }
+  for (let x = 0; x < spatial.COLS; x++) {
+    let colDensity = 0;
+    for (let y = 0; y < spatial.ROWS; y++) colDensity += f.density[y * spatial.COLS + x];
+    if (colDensity > 1e4) front = Math.max(front, spatial.zoneOf[x]);
+  }
+  const day = $('dishDay');
+  const resEl = $('dishRes');
+  const micEl = $('dishMic');
+  if (day) day.textContent = info.day.toFixed(1);
+  if (resEl) resEl.textContent = `${Math.round(total > 0 ? (res / total) * 100 : 0)}%`;
+  if (micEl) micEl.textContent = `${spatial.ZONES[front]}× MIC`;
+}
+
+function updateDishNote(seedEvent) {
+  const note = $('dishNote');
+  if (!note || !spatial) return;
+  const s = plateSummary(spatial);
+  if (seedEvent) {
+    const zone = spatial.ZONES[spatial.zoneOf[(seedEvent.row ?? 10) * spatial.COLS + (seedEvent.col ?? 8)]];
+    note.textContent = zone >= 64
+      ? `You seeded a fully resistant colony at ${zone}× the wild-type MIC. Nothing in the population can go further than this, so it stalls: resistance has a ceiling, and that ceiling is why high-dose regimens work.`
+      : `You seeded a fully resistant colony at ${zone}× the wild-type MIC. With the drug this weak there, it does not stall; it spreads back down the plate and takes the lawn with it.`;
+  } else {
+    note.textContent = `This population climbed to ${s.frontLabel} before it stopped. The steps above that are the ones no single mutation in this model can reach.`;
+  }
+}
+
+function updateWaveNote() {
+  const note = $('waveNote');
+  if (!note || !result) return;
+  const m = result.metrics;
+  const shift = result.series.micShift[result.series.micShift.length - 1];
+  if (m.peakResistantFraction > 0.1) {
+    note.textContent = `In this run the ridge moves from 1× to ${shift.toFixed(0)}× the wild-type MIC and stays there: ${(m.finalResistantFraction * 100).toFixed(0)}% of the population ends resistant.`;
+  } else if (result.endState.key === 'cleared') {
+    note.textContent = `In this run the ridge never moves. Mean MIC stays at ${shift.toFixed(1)}× and the surface decays to nothing by day ${(m.daysToClearance ?? 0).toFixed(1)}.`;
+  } else {
+    note.textContent = `The ridge drifts to ${shift.toFixed(1)}× and the population holds at ${m.finalTotal.toExponential(1)} CFU/mL.`;
+  }
+}
+
+function heroShares() {
+  // The hero dish runs a slow, decorative loop through the selection story so the
+  // first thing on the page is alive before anyone touches a control.
+  const t = (performance.now() / 1000) % 18;
+  const ramp = Math.min(1, Math.max(0, (t - 6) / 8));
+  const wt = Math.max(0, 1 - ramp * 1.15);
+  const low = Math.min(0.55, ramp * 0.7) * (1 - ramp * 0.4);
+  const high = Math.max(0, ramp * 0.55 - 0.05);
+  const max = Math.max(0, ramp * 0.35 - 0.15);
+  const sum = wt + low + high + max || 1;
+  return [wt / sum, low / sum, high / sum, max / sum];
+}
+
+function renderVerdict() {
+  if (!result) return;
+  const m = result.metrics;
+  const n = narrative(result);
+  $('verdictTitle').textContent = n.title;
+  $('verdictText').textContent = n.text;
+
+  const tiles = [
+    { k: 'Peak load', v: `${fmtNum(m.peakTotal)}`, s: 'CFU/mL' },
+    { k: 'Resistance at day 14', v: `${(m.finalResistantFraction * 100).toFixed(1)}%`, s: 'of living cells', tone: m.finalResistantFraction > 0.1 ? 'bad' : m.finalResistantFraction > 0.01 ? 'warn' : 'good' },
+    { k: 'First mutant detected', v: m.resistanceFirstSeenH === null ? 'never' : `day ${(m.resistanceFirstSeenH / 24).toFixed(1)}`, s: '≥0.01% of cells' },
+    { k: 'AUC₂₄/MIC', v: Math.round(m.aucOverMic).toLocaleString(), s: 'target ≥ 125', tone: m.aucOverMic >= 125 ? 'good' : 'bad' },
+    { k: '%T>MIC', v: `${Math.round(m.fractionAboveMic * 100)}%`, s: 'target 50–70%', tone: m.fractionAboveMic >= 0.5 ? 'good' : 'bad' },
+    { k: 'Cmax/MIC', v: (m.cmax / m.mic0).toFixed(0), s: 'target ≥ 10', tone: m.cmax / m.mic0 >= 10 ? 'good' : 'bad' },
+    { k: 'Cmax/MPC', v: (m.cmax / m.mpc).toFixed(1), s: '≥1 keeps above the window', tone: m.cmax / m.mpc >= 1 ? 'good' : 'bad' },
+    { k: 'Doses taken', v: `${m.doses}`, s: `of ${Math.ceil((state.durationD * 24) / state.intervalH)} scheduled` }
+  ];
+
+  $('metrics').innerHTML = tiles.map((t) => `
+    <div>
+      <dt>${t.k}</dt>
+      <dd class="${t.tone ? 'is-' + t.tone : ''}">${t.v}<small>${t.s}</small></dd>
+    </div>`).join('');
+}
+
+function narrative(r) {
+  const m = r.metrics;
+  const drug = r.drug.name;
+  const day14 = (SIM.horizonDays).toFixed(0);
+  const endIdx = r.series.timeH.length - 1;
+  const dominant = dominantClass(r, endIdx);
+  const resPct = (m.finalResistantFraction * 100).toFixed(1);
+  const peakPct = (m.peakResistantFraction * 100).toFixed(1);
+
+  if (r.endState.key === 'cleared') {
+    const clean = m.peakResistantFraction < 0.01;
+    return {
+      title: `Cleared on day ${m.daysToClearance.toFixed(1)}.`,
+      text: clean
+        ? `${drug} kept the free concentration far enough above the mutant prevention concentration that first-step mutants never got a foothold. The population fell below the culture-negative threshold and the host cleared what was left. Peak resistant fraction across the whole run: ${peakPct}%.`
+        : `${drug} cleared the infection, but not before selection had a turn: resistant cells peaked at ${peakPct}% of the population and were only outgrown once the drug removed their advantage. A narrower margin and this run ends differently.`
+    };
+  }
+  if (r.endState.key === 'relapse') {
+    return {
+      title: `Cleared, then relapsed on day ${(m.relapseH / 24).toFixed(1)}.`,
+      text: `The growing population went culture-negative around day ${m.daysToClearance.toFixed(1)}, but the dormant reservoir survived the course and woke up after the drug cleared. This is the case for finishing a course: the last few days are not treating the bacteria you can see, they are treating the ones that have not woken up yet.`
+    };
+  }
+  if (m.finalResistantFraction > 0.5) {
+    return {
+      title: 'Resistance won.',
+      text: `By day ${day14}, ${resPct}% of living cells carried an eightfold or greater MIC increase, mostly ${dominant}. The dose was enough to hold the wild type down and not enough to stop the mutants, which is exactly the mutant selection window: the drug did the selecting, not the curing.`
+    };
+  }
+  if (m.finalResistantFraction > 0.05) {
+    return {
+      title: 'The infection held, and resistance grew inside it.',
+      text: `${resPct}% of the population ended resistant, concentrated in ${dominant}. The course suppressed symptoms without clearing the reservoir, which is how a treatable infection becomes a recurring one.`
+    };
+  }
+  if (m.finalTotal < 1e5) {
+    return {
+      title: 'Suppressed but not cleared.',
+      text: `The population ended at ${fmtNum(m.finalTotal)} CFU/mL: below the level that causes symptoms, above the level that counts as cured. Resistance stayed low (${resPct}%), so the problem here is exposure, not selection.`
+    };
+  }
+  return {
+    title: 'The drug never got ahead of the growth.',
+    text: `The population ended at ${fmtNum(m.finalTotal)} CFU/mL with ${resPct}% resistance. At this exposure the kill rate never exceeded the growth rate for long enough to matter, so the course bought time without changing the outcome.`
+  };
+}
+
+function dominantClass(r, idx) {
+  const g = r.series.genotypes;
+  let best = 0;
+  let bestMask = 0;
+  for (const gen of GENOTYPES) {
+    const v = g[gen.index][idx] || 0;
+    if (v > best) { best = v; bestMask = gen.mask; }
+  }
+  const parts = [];
+  if (bestMask & 1) parts.push('a target-site mutation');
+  if (bestMask & 2) parts.push('reduced accumulation');
+  if (bestMask & 4) parts.push('a plasmid-borne gene');
+  return parts.length ? parts.join(' plus ') : 'the wild type';
+}
+
+/* ───────────────────────────── playback ───────────────────────────── */
+
+function play() {
+  if (playing) return;
+  playing = true;
+  $('playBtn').textContent = 'Running…';
+  const start = performance.now();
+  const duration = 4600;
+  const tick = (now) => {
+    const p = Math.min(1, (now - start) / duration);
+    const eased = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+    playhead = eased;
+    renderAll(eased);
+    if (p < 1) {
+      rafId = requestAnimationFrame(tick);
+    } else {
+      playing = false;
+      playhead = 1;
+      $('playBtn').textContent = 'Run again';
+      renderAll(1);
+      renderVerdict();
+    }
+  };
+  rafId = requestAnimationFrame(tick);
+}
+
+/* ───────────────────────────── landscape ───────────────────────────── */
+
+const LANDSCAPE_DOSES = [10, 25, 50, 100, 150, 250, 500, 750, 1000, 1500];
+const LANDSCAPE_INTERVALS = [6, 8, 12, 24];
+
+let landscapeTimer = null;
+let landscapeSignature = '';
+
+function scheduleLandscape() {
+  const sig = [state.drugKey, state.durationD, state.adherence, state.inoculum, state.seed].join('|');
+  clearTimeout(landscapeTimer);
+  if (sig === landscapeSignature && landscape && !landscapeBusy) {
+    drawLandscape();
+    updateLandscapeNote();
+    return;
+  }
+  landscapeTimer = setTimeout(() => runLandscape(sig), 320);
+}
+
+function runLandscape(sig) {
+  if (landscapeBusy) return;
+  landscapeBusy = true;
+  landscapeSignature = sig;
+  const note = $('landscapeNote');
+  note.textContent = 'Mapping every dose and interval for this drug…';
+  landscape = { doses: LANDSCAPE_DOSES, intervals: LANDSCAPE_INTERVALS, cells: [], drugKey: state.drugKey, adherence: state.adherence, inoculum: state.inoculum };
+
+  const jobs = [];
+  for (const intervalH of LANDSCAPE_INTERVALS) {
+    for (const doseMg of LANDSCAPE_DOSES) {
+      jobs.push({ doseMg, intervalH });
+    }
+  }
+  let i = 0;
+  const runChunk = () => {
+    const chunkStart = performance.now();
+    while (i < jobs.length && performance.now() - chunkStart < 26) {
+      const job = jobs[i++];
+      const r = simulate({
+        drugKey: landscape.drugKey,
+        doseMg: job.doseMg,
+        intervalH: job.intervalH,
+        durationD: state.durationD,
+        adherence: landscape.adherence,
+        comboKey: 'none',
+        inoculum: landscape.inoculum,
+        seed: state.seed,
+        horizonDays: SIM.horizonDays
+      });
+      landscape.cells.push({
+        doseMg: job.doseMg,
+        intervalH: job.intervalH,
+        finalTotal: r.metrics.finalTotal,
+        finalRes: r.metrics.finalResistantFraction,
+        peakRes: r.metrics.peakResistantFraction,
+        endState: r.endState,
+        cmax: r.metrics.cmax
+      });
+    }
+    drawLandscape();
+    if (i < jobs.length) {
+      setTimeout(runChunk, 16);
+    } else {
+      landscapeBusy = false;
+      updateLandscapeNote();
+    }
+  };
+  setTimeout(runChunk, 30);
+}
+
+function landscapeColor(cell) {
+  if (!cell) return '#f0eee8';
+  if (cell.endState.key === 'cleared') return '#2f7e72';
+  if (cell.finalRes > 0.1) return '#a8321f';
+  if (cell.endState.key === 'relapse') return '#8c4a2f';
+  if (cell.finalTotal < 1e7) return '#d9a441';
+  return '#cfcabd';
+}
+
+function drawLandscape() {
+  const canvas = $('chartLandscape');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const rect = canvas.getBoundingClientRect();
+  const w = rect.width || 700;
+  const h = 300;
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  const padL = 58;
+  const padB = 34;
+  const padT = 10;
+  const padR = 10;
+  const cols = LANDSCAPE_DOSES.length;
+  const rows = LANDSCAPE_INTERVALS.length;
+  const cw = (w - padL - padR) / cols;
+  const ch = (h - padT - padB) / rows;
+
+  ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+  ctx.textBaseline = 'middle';
+
+  for (let r = 0; r < rows; r++) {
+    const interval = LANDSCAPE_INTERVALS[r];
+    ctx.fillStyle = '#8b929b';
+    ctx.textAlign = 'right';
+    ctx.fillText(`${interval} h`, padL - 10, padT + ch * r + ch / 2);
+    for (let c = 0; c < cols; c++) {
+      const dose = LANDSCAPE_DOSES[c];
+      const cell = landscape && landscape.cells.find((x) => x.doseMg === dose && x.intervalH === interval);
+      const x = padL + c * cw;
+      const y = padT + r * ch;
+      ctx.fillStyle = landscapeColor(cell);
+      roundRect(ctx, x + 1.5, y + 1.5, cw - 3, ch - 3, 4);
+      ctx.fill();
+      if (cell && cell.endState.key === 'cleared' && cell.peakRes > 0.05) {
+        ctx.strokeStyle = 'rgba(255,255,255,.75)';
+        ctx.lineWidth = 1;
+        roundRect(ctx, x + 4, y + 4, cw - 8, ch - 8, 3);
+        ctx.stroke();
+      }
+    }
+  }
+
+  // axes labels
+  ctx.fillStyle = '#8b929b';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  for (let c = 0; c < cols; c++) {
+    if (c % 2 !== 0 && c !== cols - 1) continue;
+    ctx.fillText(`${LANDSCAPE_DOSES[c]}`, padL + c * cw + cw / 2, padT + rows * ch + 8);
+  }
+  ctx.fillText('dose (mg)', padL + (w - padL - padR) / 2, padT + rows * ch + 20);
+
+  // current regimen ring
+  const cur = currentLandscapeCell();
+  if (cur) {
+    const c = LANDSCAPE_DOSES.indexOf(cur.doseMg);
+    const r = LANDSCAPE_INTERVALS.indexOf(cur.intervalH);
+    if (c >= 0 && r >= 0) {
+      ctx.strokeStyle = '#0f1419';
+      ctx.lineWidth = 2;
+      roundRect(ctx, padL + c * cw + 0.5, padT + r * ch + 0.5, cw - 1, ch - 1, 5);
+      ctx.stroke();
+    }
+  }
+}
+
+function nearestDose(dose) {
+  return LANDSCAPE_DOSES.reduce((best, d) => (Math.abs(d - dose) < Math.abs(best - dose) ? d : best), LANDSCAPE_DOSES[0]);
+}
+
+function currentLandscapeCell() {
+  const d = nearestDose(state.doseMg);
+  const i = LANDSCAPE_INTERVALS.includes(state.intervalH)
+    ? state.intervalH
+    : LANDSCAPE_INTERVALS.reduce((b, x) => (Math.abs(x - state.intervalH) < Math.abs(b - state.intervalH) ? x : b), 12);
+  return { doseMg: d, intervalH: i };
+}
+
+function updateLandscapeNote() {
+  const cur = currentLandscapeCell();
+  const cell = landscape?.cells.find((x) => x.doseMg === cur.doseMg && x.intervalH === cur.intervalH);
+  const note = $('landscapeNote');
+  if (!cell) { note.textContent = ''; return; }
+  note.textContent = `At ${cur.doseMg} mg every ${cur.intervalH} h: ${cell.endState.label.toLowerCase()}, with ${(cell.finalRes * 100).toFixed(1)}% resistance at day 14.`;
+}
+
+function landscapeLegend() {
+  const items = [
+    ['#2f7e72', 'cleared'],
+    ['#d9a441', 'held, not cleared'],
+    ['#a8321f', 'resistance emerged'],
+    ['#cfcabd', 'no effect']
+  ];
+  $('landscapeLegend').innerHTML = items.map(([c, l]) => `<div><i style="background:${c}"></i>${l}</div>`).join('');
+}
+
+/* ───────────────────────────── static content ───────────────────────────── */
+
+function renderValidation() {
+  const rows = runValidation();
+  const table = $('validationTable');
+  table.innerHTML = `
+    <div class="val-row head"><div>Check</div><div>What it tests</div><div>Observed in this build</div></div>
+    ${rows.map((r) => `
+      <div class="val-row">
+        <div class="val-status ${r.passed ? 'pass' : 'fail'}">${r.passed ? 'PASS' : 'FAIL'}</div>
+        <div>
+          <div class="val-title">${r.title}</div>
+          <div class="val-why">${r.why}</div>
+        </div>
+        <div class="val-observed">
+          ${r.observed.endState.toLowerCase()} · final ${fmtNum(r.observed.finalTotal)} CFU/mL ·
+          peak resistance ${(r.observed.peakResistant * 100).toFixed(2)}%
+          ${r.observed.peakResistantComparison != null ? ` (monotherapy ${(r.observed.peakResistantComparison * 100).toFixed(2)}%)` : ''}
+        </div>
+      </div>`).join('')}`;
+}
+
+function renderParams() {
+  const rows = [];
+  const push = (name, value, source, assumption = false) => rows.push({ name, value, source, assumption });
+
+  for (const key of Object.keys(DRUGS)) {
+    const d = DRUGS[key];
+    rows.push({ group: d.name });
+    push('Wild-type MIC', `${d.mic0} mg/L`, srcName(d.micSource));
+    push('MIC range in E. coli', `${d.micRange[0]}–${d.micRange[1]} mg/L`, srcName(d.micSource));
+    push('Half-life', `${d.halfLifeH} h`, srcName(d.pkSource));
+    push('Apparent volume of distribution', `${d.vdL} L`, srcName(d.pkSource));
+    push('Bioavailability', `${Math.round(d.bioavailability * 100)}%`, srcName(d.labelSource));
+    push('Free fraction', `${Math.round(d.freeFraction * 100)}%`, srcName(d.pkSource || d.labelSource));
+    push('Absorption rate', `${d.kaPerH} /h`, 'fitted to the reported Tmax');
+    push('Max kill rate', `${d.kmax} /h`, 'assumption', true);
+    push('Hill coefficient', `${d.hill}`, 'assumption', true);
+    push('MPC / MIC', `${d.mpcRatio}×`, srcName(d.mpcSource));
+    push('MIC multiplier: target mutation', `${d.multipliers.m1}×`, d.multiplierNote);
+    push('MIC multiplier: reduced uptake', `${d.multipliers.m2}×`, d.multiplierNote);
+    push('MIC multiplier: plasmid gene', `${d.multipliers.pl}×`, d.multiplierNote);
+  }
+
+  rows.push({ group: 'Host and population' });
+  push('Growth rate in the infection', `${HOST.growthRatePerH} /h`, 'assumption', true);
+  push('Carrying capacity', `${HOST.carryingCapacity.toExponential(0)} CFU/mL`, HOST.carryingCapacityNote);
+  push('Starting population', `${HOST.inoculum.toExponential(0)} CFU/mL`, 'typical of a dense bladder or wound infection');
+  push('Persister fraction', HOST.persisterFraction.toExponential(0), srcName('balaban2004'));
+  push('Resuscitation rate', `${HOST.resuscitationPerH} /h`, HOST.resuscitationNote);
+  push('Host clearance rate', `${HOST.immuneMaxPerH} /h at low density`, HOST.immuneNote, true);
+  push('Host clearance half-saturation', `${HOST.immuneHalfSaturation.toExponential(0)} CFU/mL`, HOST.immuneNote, true);
+  push('Immunity maturation time', `${HOST.immuneRampHours} h`, HOST.immuneNote, true);
+  push('Conjugation rate', `${HOST.conjugationRate.toExponential(0)} mL/cell/h`, srcName('conjugation'));
+  push('Plasmid loss per division', HOST.plasmidLossPerDivision.toExponential(0), HOST.plasmidLossNote);
+  push('Plasmid-bearing cells at start', HOST.plasmidSeedFraction.toExponential(0), HOST.plasmidSeedNote);
+  push('Mutation rate per division', MECHANISMS[0].mutationRate.toExponential(0), srcName('drake1998'));
+
+  rows.push({ group: 'Fitness cost of resistance (no drug)' });
+  for (const m of MECHANISMS) {
+    push(m.label, `${(m.fitnessCost * 100).toFixed(0)}%`, srcName(m.costSource));
+  }
+
+  $('paramTable').innerHTML = rows.map((r) => {
+    if (r.group) return `<div class="param-group">${r.group}</div>`;
+    return `<div class="param-row">
+      <div class="param-name">${r.name}</div>
+      <div class="param-value">${r.value}</div>
+      <div class="param-source ${r.assumption ? 'assumption' : ''}">${r.source}</div>
+    </div>`;
+  }).join('');
+}
+
+function srcName(id) {
+  const s = SOURCES[id];
+  if (!s) return id;
+  return `${s.authors.split(',')[0]}${s.year ? ' ' + s.year : ''}`;
+}
+
+function renderSources() {
+  const order = [
+    'gbd2019', 'who2019', 'drake1991', 'drake1998', 'drlica2001', 'drlica2007', 'melnyk2015',
+    'balaban2004', 'andersson2014', 'gullberg2011', 'ciproPk', 'ciproCl', 'ciproLabel',
+    'amoxPk', 'gentPk', 'gentLabel', 'eucast', 'conjugation', 'inVitroCost'
+  ];
+  $('sourceList').innerHTML = order.map((id) => {
+    const s = SOURCES[id];
+    if (!s) return '';
+    return `<li>
+      <a class="src-title" href="${s.url}" target="_blank" rel="noopener">${s.title}</a>
+      — ${s.authors}${s.journal ? ', ' + s.journal : ''}${s.year ? ' (' + s.year + ')' : ''}.
+      <span class="src-note">${s.note}</span>
+    </li>`;
+  }).join('');
+}
+
+/* ───────────────────────────── sharing ───────────────────────────── */
+
+function encodeState() {
+  const p = new URLSearchParams();
+  p.set('drug', state.drugKey);
+  p.set('dose', String(state.doseMg));
+  p.set('interval', String(state.intervalH));
+  p.set('days', String(state.durationD));
+  p.set('adherence', String(Math.round(state.adherence * 100)));
+  p.set('combo', state.comboKey);
+  p.set('inoculum', String(state.inoculum));
+  p.set('seed', String(state.seed));
+  return p.toString();
+}
+
+function readHash() {
+  const raw = location.hash.replace(/^#/, '');
+  if (!raw || !raw.includes('drug=')) return;
+  const p = new URLSearchParams(raw);
+  if (DRUGS[p.get('drug')]) state.drugKey = p.get('drug');
+  state.doseMg = clampNum(Number(p.get('dose')), 0, 4000, state.doseMg);
+  state.intervalH = clampNum(Number(p.get('interval')), 4, 48, state.intervalH);
+  state.durationD = clampNum(Number(p.get('days')), 1, 14, state.durationD);
+  state.adherence = clampNum(Number(p.get('adherence')), 0, 100, 100) / 100;
+  const combo = p.get('combo');
+  state.comboKey = combo && (combo === 'none' || DRUGS[combo]) ? combo : 'none';
+  state.inoculum = clampNum(Number(p.get('inoculum')), 1e4, 1e9, 1e7);
+  state.seed = clampNum(Number(p.get('seed')), 1, 1e9, 4242);
+  state.preset = null;
+}
+
+function clampNum(v, lo, hi, fallback) {
+  if (!Number.isFinite(v)) return fallback;
+  return Math.min(hi, Math.max(lo, v));
+}
+
+async function shareRun() {
+  const url = `${location.origin}${location.pathname}#${encodeState()}`;
+  try {
+    await navigator.clipboard.writeText(url);
+    flash($('shareBtn'), 'Link copied');
+  } catch {
+    window.prompt('Copy this link', url);
+  }
+}
+
+function flash(btn, text) {
+  const old = btn.textContent;
+  btn.textContent = text;
+  setTimeout(() => { btn.textContent = old; }, 1600);
+}
+
+function downloadCsv() {
+  if (!result) return;
+  const s = result.series;
+  const header = ['hours', 'day', 'total_cfu_per_ml', 'active_cfu_per_ml', 'dormant_cfu_per_ml',
+    'free_drug_mg_per_l', 'resistant_fraction', 'mean_mic_fold', ...GENOTYPES.map((g) => `frac_${g.label.replace(/[^a-z]+/gi, '_')}`)];
+  const lines = [header.join(',')];
+  for (let i = 0; i < s.timeH.length; i++) {
+    lines.push([
+      s.timeH[i].toFixed(2),
+      (s.timeH[i] / 24).toFixed(3),
+      s.total[i].toExponential(6),
+      s.active[i].toExponential(6),
+      s.dormant[i].toExponential(6),
+      s.conc[i].toFixed(5),
+      s.resistant[i].toFixed(5),
+      s.micShift[i].toFixed(4),
+      ...GENOTYPES.map((g) => (s.genotypes[g.index][i] || 0).toFixed(6))
+    ].join(','));
+  }
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `trough-${state.drugKey}-${state.doseMg}mg-${state.intervalH}h.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  flash($('csvBtn'), 'Saved');
+}
+
+/* ───────────────────────────── wiring ───────────────────────────── */
+
+function wire() {
+  $('dose').addEventListener('input', (e) => {
+    state.doseMg = Number(e.target.value);
+    state.preset = null;
+    syncPresetActive();
+    $('doseOut').textContent = `${state.doseMg} mg`;
+    computeAndRender(true);
+  });
+  $('duration').addEventListener('input', (e) => {
+    state.durationD = Number(e.target.value);
+    state.preset = null;
+    syncPresetActive();
+    $('durationOut').textContent = `${state.durationD} day${state.durationD > 1 ? 's' : ''}`;
+    computeAndRender(true);
+  });
+  $('adherence').addEventListener('input', (e) => {
+    state.adherence = Number(e.target.value) / 100;
+    state.preset = null;
+    syncPresetActive();
+    $('adherenceOut').textContent = `${e.target.value}%`;
+    computeAndRender(true);
+  });
+  $('inoculum').addEventListener('change', (e) => {
+    state.inoculum = Number(e.target.value);
+    state.preset = null;
+    syncPresetActive();
+    computeAndRender(true);
+  });
+  $('comboToggle').addEventListener('change', (e) => {
+    state.comboKey = e.target.checked
+      ? Object.keys(DRUGS).find((k) => k !== state.drugKey)
+      : 'none';
+    $('comboSeg').hidden = !e.target.checked;
+    state.preset = null;
+    syncPresetActive();
+    syncControls();
+    computeAndRender(true);
+  });
+  $('playBtn').addEventListener('click', play);
+  $('replayBtn').addEventListener('click', play);
+  $('resetBtn').addEventListener('click', () => {
+    const p = PRESETS.find((x) => x.id === 'standard');
+    applyPreset(p);
+  });
+  $('shareBtn').addEventListener('click', shareRun);
+  $('waveReset').addEventListener('click', () => wave && wave.resetView());
+  $('dishReplay').addEventListener('click', () => dish3d && dish3d.replay());
+  $('dishHeight').addEventListener('click', () => {
+    if (!dish3d) return;
+    const next = dish3d.isFlat();
+    dish3d.setFlat(!next);
+
+    $('dishHeight').textContent = next ? 'Flat view' : 'Show height';
+  });
+  $('dishReset').addEventListener('click', () => {
+    if (dish3d) dish3d.resetView();
+  });
+  $('dishSeedRim').addEventListener('click', () => {
+    if (!spatial) return;
+    scheduleSpatial({ seedEvent: { col: 10, row: 10, tH: 0, amount: 2e5, mask: 7 } }, 0);
+  });
+  $('dishSeedCentre').addEventListener('click', () => {
+    if (!spatial) return;
+    scheduleSpatial({ seedEvent: { col: 39, row: 10, tH: 0, amount: 2e5, mask: 7 } }, 0);
+  });
+  $('csvBtn').addEventListener('click', downloadCsv);
+
+  // hover on the population chart
+  const pop = $('chartPop');
+  pop.addEventListener('mousemove', (e) => {
+    const rect = pop.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const b = { l: 52, r: 16 };
+    const frac = (x - b.l) / (rect.width - b.l - b.r);
+    if (frac < 0 || frac > 1) { hoverIndex = null; }
+    else hoverIndex = Math.round(frac * (result.series.timeH.length - 1));
+    renderAll(playhead);
+  });
+  pop.addEventListener('mouseleave', () => { hoverIndex = null; renderAll(playhead); });
+
+  // landscape hover
+  const lc = $('chartLandscape');
+  lc.addEventListener('mousemove', (e) => {
+    if (!landscape || landscapeBusy) return;
+    const rect = lc.getBoundingClientRect();
+    const padL = 58;
+    const padR = 10;
+    const padT = 10;
+    const padB = 34;
+    const cw = (rect.width - padL - padR) / LANDSCAPE_DOSES.length;
+    const ch = (300 - padT - padB) / LANDSCAPE_INTERVALS.length;
+    const c = Math.floor((e.clientX - rect.left - padL) / cw);
+    const r = Math.floor((e.clientY - rect.top - padT) / ch);
+    if (c < 0 || r < 0 || c >= LANDSCAPE_DOSES.length || r >= LANDSCAPE_INTERVALS.length) {
+      hoveredCell = null;
+      $('landscapeTip').hidden = true;
+      $('landscapeApply').disabled = true;
+      return;
+    }
+    const cell = landscape.cells.find((x) => x.doseMg === LANDSCAPE_DOSES[c] && x.intervalH === LANDSCAPE_INTERVALS[r]);
+    hoveredCell = cell || null;
+    if (cell) {
+      const tip = $('landscapeTip');
+      tip.hidden = false;
+      tip.style.left = `${padL + c * cw + cw / 2}px`;
+      tip.style.top = `${padT + r * ch}px`;
+      tip.textContent = `${cell.doseMg} mg q${cell.intervalH}h · ${cell.endState.label.toLowerCase()} · ${(cell.finalRes * 100).toFixed(1)}% resistant`;
+      $('landscapeApply').disabled = false;
+      $('landscapeNote').textContent = `${cell.doseMg} mg every ${cell.intervalH} h: peak concentration ${cell.cmax.toFixed(2)} mg/L, ${cell.endState.label.toLowerCase()}, ${(cell.finalRes * 100).toFixed(1)}% resistant at day 14.`;
+    }
+  });
+  lc.addEventListener('mouseleave', () => {
+    $('landscapeTip').hidden = true;
+    $('landscapeApply').disabled = true;
+    hoveredCell = null;
+    updateLandscapeNote();
+  });
+  $('landscapeApply').addEventListener('click', () => {
+    if (!hoveredCell) return;
+    state.doseMg = hoveredCell.doseMg;
+    state.intervalH = hoveredCell.intervalH;
+    state.preset = null;
+    syncPresetActive();
+    syncControls();
+    computeAndRender(true);
+    $('lab').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  window.addEventListener('resize', () => {
+    if (result) renderAll(playhead);
+    if (landscape) drawLandscape();
+  });
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  const rr = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
+}
+
+/* ───────────────────────────── init ───────────────────────────── */
+
+function init() {
+  boot();
+  readHash();
+  buildPresets();
+  buildDrugSeg();
+  syncControls();
+  dish = createDish($('dish'), { count: 1400 });
+  wave = createWave($('waveCanvas'));
+  dish3d = createDish3D($('dishCanvas'), { onFrame: onDishFrame });
+  diveDish = createDish2D($('diveDish'));
+  diveSim = simulatePlate({ drugKey: state.drugKey, mode: 'radial', seed: state.seed });
+  diveDish.setSim(diveSim);
+  dive = createDive({
+    dish: diveDish,
+    onRun: (r) => {
+      state.durationD = Math.max(1, Math.min(14, r.days));
+      state.adherence = r.adherence;
+      state.preset = null;
+      syncPresetActive();
+      syncControls();
+      computeAndRender(true);
+    }
+  });
+
+  computeAndRender(true);
+  renderValidation();
+  renderParams();
+  renderSources();
+  landscapeLegend();
+  wire();
+
+
+}
+
+document.addEventListener('DOMContentLoaded', init);

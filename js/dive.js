@@ -1,0 +1,189 @@
+/**
+ * The dive: one continuous gesture from a blister pack, into the dish the drug
+ * makes, and down to a single bacterium.
+ *
+ * The pack is also the control panel. Rows are days, columns are doses, so the
+ * regimen is read off the object: which blisters are empty is adherence, and where
+ * the empties stop is how long the course lasted.
+ */
+
+const ROWS = 5;   // days
+const COLS = 3;   // doses per day
+const TOTAL = ROWS * COLS;
+
+const DAY_NAMES = ['d1', 'd2', 'd3', 'd4', 'd5'];
+const DOSE_NAMES = ['morning', 'afternoon', 'night'];
+
+export function createDive(opts = {}) {
+  const svg = document.getElementById('pack');
+  const countEl = document.getElementById('packCount');
+  const derivedEl = document.getElementById('packDerived');
+  const section = document.querySelector('.dive');
+  const stages = [...section.querySelectorAll('.dive-stage')];
+  const labelEl = document.getElementById('diveLabel');
+  const unitEl = document.getElementById('diveUnit');
+  const rail = document.getElementById('diveRail');
+
+  // start three days into a course, one dose missed: the state almost everyone is in
+  const taken = new Array(TOTAL).fill(false);
+  [0, 1, 2, 3, 4, 5, 6, 8].forEach((i) => { taken[i] = true; });
+
+  const PAD_X = 150;
+  const PAD_Y = 158;
+  const DX = 132;
+  const DY = 56;
+
+  function blisterPos(i) {
+    const row = Math.floor(i / COLS);
+    const col = i % COLS;
+    return { x: PAD_X + col * DX, y: PAD_Y + row * DY };
+  }
+
+  function buildPack() {
+    const parts = [];
+    parts.push(`<defs>
+      <linearGradient id="card" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#fdfdfb"/><stop offset="0.45" stop-color="#efece5"/>
+        <stop offset="0.72" stop-color="#fbfaf6"/><stop offset="1" stop-color="#e2ded4"/>
+      </linearGradient>
+      <radialGradient id="dome2" cx="38%" cy="30%" r="72%">
+        <stop offset="0" stop-color="#ffffff"/><stop offset="0.6" stop-color="#f3f1eb"/>
+        <stop offset="1" stop-color="#d9d5cb"/>
+      </radialGradient>
+      <radialGradient id="hole" cx="50%" cy="45%" r="60%">
+        <stop offset="0" stop-color="#b9b4a7"/><stop offset="0.7" stop-color="#cfcabd"/>
+        <stop offset="1" stop-color="#e6e2d8"/>
+      </radialGradient>
+      <linearGradient id="cap" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#2f7e72"/><stop offset="0.5" stop-color="#3f9a8b"/>
+        <stop offset="0.51" stop-color="#e8e4da"/><stop offset="1" stop-color="#d6d1c6"/>
+      </linearGradient>
+    </defs>`);
+    parts.push(`<g transform="rotate(-2.5 280 210)">
+      <rect x="34" y="34" width="492" height="356" rx="22" fill="url(#card)" stroke="#d3cec2" stroke-width="1.6"/>
+      <rect x="50" y="50" width="460" height="324" rx="16" fill="none" stroke="#dfdbd1" stroke-dasharray="5 5"/>
+      <text x="62" y="76" class="pack-name">AMOXICILLIN 500 mg</text>
+      <text x="62" y="92" class="pack-sub">ONE CAPSULE THREE TIMES A DAY · FIVE DAYS</text>
+      <text x="498" y="76" class="pack-stamp" text-anchor="end">EXP 09/2027</text>
+      <text x="498" y="92" class="pack-stamp" text-anchor="end">LOT 4471-B</text>
+    </g>`);
+
+    for (let r = 0; r < ROWS; r++) {
+      parts.push(`<text x="${PAD_X - 52}" y="${PAD_Y + r * DY + 4}" class="pack-day">${DAY_NAMES[r]}</text>`);
+    }
+    for (let c = 0; c < COLS; c++) {
+      parts.push(`<text x="${PAD_X + c * DX}" y="${PAD_Y - 42}" class="pack-dose" text-anchor="middle">${DOSE_NAMES[c]}</text>`);
+    }
+
+    for (let i = 0; i < TOTAL; i++) {
+      const { x, y } = blisterPos(i);
+      const isTaken = taken[i];
+      parts.push(`<g class="blister ${isTaken ? 'is-taken' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="${DAY_NAMES[Math.floor(i / COLS)]} ${DOSE_NAMES[i % COLS]} ${isTaken ? 'taken' : 'still in the pack'}">
+        <circle cx="${x}" cy="${y}" r="30" fill="url(#dome2)" stroke="#cbc6ba" stroke-width="1.4"/>
+        ${isTaken
+          ? `<circle cx="${x}" cy="${y}" r="20" fill="url(#hole)"/>
+             <path d="M${x - 20} ${y - 6} l7 -9 l9 6 l8 -8 l9 8" fill="none" stroke="#b9b4a7" stroke-width="1.4"/>`
+          : `<g transform="translate(${x} ${y}) rotate(-18)">
+               <rect x="-17" y="-8" width="34" height="16" rx="8" fill="url(#cap)" stroke="#c9c4b8" stroke-width=".8"/>
+               <rect x="-14" y="-6" width="10" height="4" rx="2" fill="#ffffff" opacity=".45"/>
+             </g>`}
+      </g>`);
+    }
+    svg.innerHTML = parts.join('');
+
+    svg.querySelectorAll('.blister').forEach((el) => {
+      const toggle = () => {
+        const i = Number(el.dataset.i);
+        taken[i] = !taken[i];
+        buildPack();
+        updateReadout();
+      };
+      el.addEventListener('click', toggle);
+      el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+    });
+  }
+
+  function regimen() {
+    const lastTaken = taken.lastIndexOf(true);
+    const popped = taken.filter(Boolean).length;
+    /* the course length is what was prescribed, not how long you lasted: adherence is
+       the share of the fifteen prescribed doses you actually took. */
+    const due = lastTaken < 0 ? 0 : (Math.floor(lastTaken / COLS) + 1) * COLS;
+    return { days: ROWS, adherence: popped / TOTAL, popped, due };
+  }
+
+  function updateReadout() {
+    const left = TOTAL - taken.filter(Boolean).length;
+    const r = regimen();
+    countEl.textContent = `${left} of ${TOTAL} left`;
+    derivedEl.textContent = r.due > 0
+      ? `${r.days} days · ${r.popped} of ${r.due} due taken · ${Math.round(r.adherence * 100)}%`
+      : `${r.days} days · none taken`;
+  }
+
+  /* scroll: one continuous zoom through the three levels ------------------ */
+
+  stages.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.setAttribute('aria-label', s.dataset.label);
+    b.addEventListener('click', () => {
+      const top = section.offsetTop + (i / (stages.length - 1)) * (section.offsetHeight - window.innerHeight);
+      window.scrollTo({ top, behavior: 'smooth' });
+    });
+    rail.appendChild(b);
+  });
+
+  let lastIdx = -1;
+
+  function frame() {
+    const vh = window.innerHeight;
+    const top = section.offsetTop;
+    const span = Math.max(1, section.offsetHeight - vh);
+    const p = Math.min(1, Math.max(0, (window.scrollY - top) / span));
+    const s = p * (stages.length - 1);
+
+    stages.forEach((el, i) => {
+      const d = s - i;
+      const scale = Math.pow(2, d * 1.85);
+      const opacity = Math.max(0, 1 - Math.abs(d) * 1.2);
+      el.style.transform = `scale(${scale.toFixed(4)})`;
+      el.style.opacity = opacity.toFixed(3);
+      el.style.zIndex = String(20 - Math.round(Math.abs(d) * 3));
+    });
+
+    const idx = Math.round(s);
+    if (idx !== lastIdx) {
+      lastIdx = idx;
+      const st = stages[idx];
+      if (st) {
+        labelEl.textContent = st.dataset.label;
+        unitEl.textContent = st.dataset.unit;
+        [...rail.children].forEach((b, i2) => b.classList.toggle('on', i2 === idx));
+      }
+    }
+
+    // the dish fills as you dive through it
+    if (opts.dish) {
+      const dishProgress = Math.min(1, Math.max(0, s - 0.55));
+      const frames = opts.dish.frameCount;
+      if (frames) opts.dish.setFrame(Math.round(dishProgress * (frames - 1)));
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  buildPack();
+  updateReadout();
+  requestAnimationFrame(frame);
+
+  const runBtn = document.getElementById('packRun');
+  if (runBtn) {
+    runBtn.addEventListener('click', () => {
+      const r = regimen();
+      if (opts.onRun) opts.onRun(r);
+      document.getElementById('lab').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+
+  return { regimen, taken };
+}
