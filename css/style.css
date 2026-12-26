@@ -964,3 +964,12 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 /* the third hero button kept its dark-on-dark colour from the paper theme */
 .dive .stage-pack .btn-quiet, .stage-pack a.btn-quiet { color: #f6f3ea !important; border-color: rgba(246,243,234,.34) !important; }
 .dive .stage-pack .btn-quiet:hover, .stage-pack a.btn-quiet:hover { border-color: rgba(246,243,234,.65) !important; color: #ffffff !important; }
+
+/* the cell level: a canvas the size the old cross-section was, on the same dark ground */
+.stage-cell { padding: 0 clamp(16px, 4vw, 56px); gap: 10px; }
+#cellCanvas { width: min(88vw, 86vh); height: auto; display: block; touch-action: pan-y; cursor: grab; }
+.stage-cell .dive-caption { max-width: 30rem; }
+@media (max-width: 900px) {
+  #cellCanvas { width: 94vw; }
+  .stage-cell .dive-caption p { font-size: 12.5px; }
+}
