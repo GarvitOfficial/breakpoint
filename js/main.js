@@ -243,11 +243,15 @@ function syncControls() {
   });
   buildIntervalSeg();
   document.querySelectorAll('#intervalSeg button').forEach((b) => {
-    b.classList.toggle('is-active', Number(b.dataset.interval) === state.intervalH);
+    const on = Number(b.dataset.interval) === state.intervalH;
+    b.classList.toggle('is-active', on);
+    b.setAttribute('aria-checked', String(on));
   });
   buildComboSeg();
   document.querySelectorAll('#comboSeg button').forEach((b) => {
-    b.classList.toggle('is-active', b.dataset.combo === state.comboKey);
+    const on = b.dataset.combo === state.comboKey;
+    b.classList.toggle('is-active', on);
+    b.setAttribute('aria-checked', String(on));
   });
   $('comboToggle').checked = state.comboKey !== 'none';
   $('comboSeg').hidden = state.comboKey === 'none';
@@ -575,13 +579,17 @@ function renderVerdict() {
     bo.className = 'bench-outcome ' + (result.endState.key === 'cleared' ? 'is-good' : 'is-bad');
   }
 
+  /* each drug class is scored against its own pharmacokinetic index: AUC/MIC for the
+     fluoroquinolone, %T>MIC for the beta-lactam, Cmax/MIC for the aminoglycoside. The
+     other two are shown so the comparison is visible, but they are not pass/fail. */
+  const idx = result.drug.key === 'amoxicillin' ? 'tmic' : result.drug.key === 'gentamicin' ? 'cmax' : 'auc';
   const tiles = [
     { k: 'Peak load', v: `${fmtNum(m.peakTotal)}`, s: 'CFU/mL', g: 'The highest the infection got. Above about 10⁷ the infection is at full strength.' },
     { k: 'Resistance at day 14', v: `${(m.finalResistantFraction * 100).toFixed(1)}%`, s: 'of actively growing cells', tone: m.finalResistantFraction > 0.1 ? 'bad' : m.finalResistantFraction > 0.01 ? 'warn' : 'good', g: m.finalResistantFraction > 0.1 ? 'A tenth or more of what survived is resistant. That is the population the next course has to beat.' : m.finalResistantFraction > 0.01 ? 'A small resistant minority came through. Small is how it starts.' : 'Almost everything that survived is still susceptible. The drug kept its advantage.' },
     { k: 'First mutant detected', v: m.resistanceFirstSeenH === null ? 'never' : `day ${(m.resistanceFirstSeenH / 24).toFixed(1)}`, s: '≥0.01% of cells', g: 'When a resistant variant first reached a detectable share. Early is worse: it has more time to be selected.' },
-    { k: 'free AUC₂₄/MIC', v: Math.round(m.aucOverMic).toLocaleString(), s: 'target ≥ 125 · free drug, wild-type MIC', tone: m.aucOverMic >= 125 ? 'good' : 'bad', g: m.aucOverMic >= 125 ? `Total daily exposure against the wild-type MIC. Needs 125 or more; you are at ${Math.round(m.aucOverMic)}.` : `Total daily exposure against the wild-type MIC. Needs 125 or more; you are at ${Math.round(m.aucOverMic)}, short of it.` },
-    { k: '%T>MIC', v: `${Math.round(m.fractionAboveMic * 100)}%`, s: 'target 50–70% of the course', tone: m.fractionAboveMic >= 0.5 ? 'good' : 'bad', g: m.fractionAboveMic >= 0.5 ? 'How much of the course the free drug stayed above the MIC. Half to seven tenths is the usual target.' : 'The free drug was above the MIC for less than half the course, so the bacteria had time to grow back between doses.' },
-    { k: 'Cmax/MIC', v: (m.cmax / m.mic0).toFixed(0), s: 'target ≥ 10', tone: m.cmax / m.mic0 >= 10 ? 'good' : 'bad', g: 'The peak against the MIC. Ten or more means the peak alone does most of the killing.' },
+    { k: 'free AUC₂₄/MIC', v: Math.round(m.aucOverMic).toLocaleString(), s: idx === 'auc' ? 'target ≥ 125 · free drug, wild-type MIC' : 'not the index for this class', tone: idx === 'auc' ? (m.aucOverMic >= 125 ? 'good' : 'bad') : undefined, g: idx === 'auc' ? (m.aucOverMic >= 125 ? `Total daily exposure against the wild-type MIC. Needs 125 or more; you are at ${Math.round(m.aucOverMic)}.` : `Total daily exposure against the wild-type MIC. Needs 125 or more; you are at ${Math.round(m.aucOverMic)}, short of it.`) : `AUC/MIC is the fluoroquinolone index. For ${result.drug.name.toLowerCase()} the index that predicts outcome is ${idx === 'tmic' ? '%T>MIC' : 'Cmax/MIC'}, scored below.` },
+    { k: '%T>MIC', v: `${Math.round(m.fractionAboveMic * 100)}%`, s: idx === 'tmic' ? 'target 50–70% of the course' : 'not the index for this class', tone: idx === 'tmic' ? (m.fractionAboveMic >= 0.5 ? 'good' : 'bad') : undefined, g: idx === 'tmic' ? (m.fractionAboveMic >= 0.5 ? 'How much of the course the free drug stayed above the MIC. Half to seven tenths is the usual target.' : 'The free drug was above the MIC for less than half the course, so the bacteria had time to grow back between doses.') : 'Time above MIC is the beta-lactam index. It is shown for comparison, not scored for this drug.' },
+    { k: 'Cmax/MIC', v: (m.cmax / m.mic0).toFixed(0), s: idx === 'cmax' ? 'target ≥ 10' : 'not the index for this class', tone: idx === 'cmax' ? (m.cmax / m.mic0 >= 10 ? 'good' : 'bad') : undefined, g: idx === 'cmax' ? 'The peak against the MIC. Ten or more means the peak alone does most of the killing.' : 'Cmax/MIC is the aminoglycoside index. It is shown for comparison, not scored for this drug.' },
     { k: 'Cmax/MPC', v: (m.cmax / m.mpc).toFixed(1), s: '≥1 keeps above the window', tone: m.cmax / m.mpc >= 1 ? 'good' : 'bad', g: m.cmax / m.mpc >= 1 ? 'The peak is above the mutant prevention concentration, so first-step mutants cannot amplify.' : 'The peak stays below the mutant prevention concentration: the dose sits inside the window where resistance is rewarded.' },
     { k: 'Doses taken', v: `${m.doses}`, s: `of ${Math.ceil((state.durationD * 24) / state.intervalH)} scheduled`, g: 'Counted from the blisters you pressed, not from the prescription.' }
   ];
@@ -590,7 +598,7 @@ function renderVerdict() {
     <div class="${t.tone ? 'is-' + t.tone + '-tile' : ''}">
       <dt>${t.k}</dt>
       <dd class="${t.tone ? 'is-' + t.tone : ''}">${t.v}<small>${t.s}</small></dd>
-      ${t.g ? `<p class="metric-gloss">${t.g}</p>` : ''}
+      ${t.g ? `<dd class="metric-gloss">${t.g}</dd>` : ''}
     </div>`).join('');
 }
 
@@ -615,13 +623,13 @@ function narrative(r) {
   if (r.endState.key === 'relapse') {
     return {
       title: `Cleared, then relapsed on day ${(m.relapseH / 24).toFixed(1)}.`,
-      text: `The growing population went culture-negative around day ${m.daysToClearance.toFixed(1)}, but the dormant reservoir survived the course and woke up after the drug cleared. This is the case for finishing a course: the last few days are not treating the bacteria you can see, they are treating the ones that have not woken up yet.`
+      text: `The growing population went culture-negative around day ${m.daysToClearance.toFixed(1)} and then rose again after the drug cleared. In this model that is the dormant reservoir waking up, not evidence about how long a course should be: the model has no immune memory and no tissue sanctuaries, so it cannot settle that question.`
     };
   }
   if (m.finalResistantFraction > 0.5) {
     return {
       title: 'Resistance won.',
-      text: `By day ${day14}, ${resPct}% of actively growing cells carried an eightfold or greater MIC increase, mostly ${dominant}. The dose was enough to hold the wild type down and not enough to stop the mutants, which is exactly the mutant selection window: the drug did the selecting, not the curing.`
+      text: `By day ${day14}, ${resPct}% of actively growing cells carried the model's resistance marker, an eightfold or greater rise in MIC (a stated definition, not a clinical breakpoint), mostly ${dominant}. The dose was enough to hold the wild type down and not enough to stop the mutants, which is exactly the mutant selection window: the drug did the selecting, not the curing.`
     };
   }
   if (m.finalResistantFraction > 0.05) {
@@ -818,7 +826,11 @@ function scheduleLandscape() {
   /* the signature has to include everything the run depends on: a landscape built
      without the combination drug or the plasmid seed described a different regimen
      from the one on screen */
-  const sig = [state.drugKey, state.durationD, state.adherence, state.inoculum, state.seed, state.comboKey, state.plasmidSeed].join('|');
+  /* the pattern is part of the identity of the map: without it the landscape described a
+     fully taken course while the run modelled the foil */
+  /* the map is a function of drug, course length, inoculum, seed, combination and plasmid
+     seed only: it is solved at full adherence, so the foil is deliberately not part of it */
+  const sig = [state.drugKey, state.durationD, state.inoculum, state.seed, state.comboKey, state.plasmidSeed].join('|');
   clearTimeout(landscapeTimer);
   if (sig === landscapeSignature && landscape && !landscapeBusy) {
     drawLandscape();
@@ -834,7 +846,10 @@ function runLandscape(sig) {
   landscapeSignature = sig;
   const note = $('landscapeNote');
   note.textContent = 'Mapping every dose and interval for this drug…';
-  landscape = { doses: LANDSCAPE_DOSES, intervals: LANDSCAPE_INTERVALS, cells: [], drugKey: state.drugKey, adherence: state.adherence, inoculum: state.inoculum, comboKey: state.comboKey, plasmidSeed: state.plasmidSeed };
+  /* the map is the prescriber's question - which dose and interval clears this infection
+     when the course is taken properly - so it is solved at full adherence, not on the
+     foil. The run answers what this particular pack did; the subtitle says which is which. */
+  landscape = { doses: LANDSCAPE_DOSES, intervals: LANDSCAPE_INTERVALS, cells: [], drugKey: state.drugKey, adherence: 1, inoculum: state.inoculum, comboKey: state.comboKey, plasmidSeed: state.plasmidSeed, dosePattern: null };
 
   const jobs = [];
   for (const intervalH of LANDSCAPE_INTERVALS) {
@@ -906,7 +921,22 @@ function drawLandscape() {
   const padB = 34;
   const padT = 10;
   const padR = 10;
-  const cols = LANDSCAPE_DOSES.length;
+  /* on a phone ten dose columns are 21px each and the labels collide, so every other
+     column is shown: five columns at about 42px, every one of them labelled */
+  /* on a phone ten columns are 21px each, so every other one is shown - plus any column
+     that carries a held or resistant outcome, which are the two states the legend
+     promises and the only ones worth reading at this size */
+  const phone = w < 480;
+  const keep = new Set();
+  if (phone) {
+    LANDSCAPE_DOSES.forEach((dose, i) => {
+      if (i % 2 === 0) keep.add(i);
+      const col = landscape && landscape.cells ? landscape.cells.filter((x) => x.doseMg === dose) : [];
+      if (col.some((x) => x.endState.key === 'relapse' || x.finalRes > 0.1 || (x.endState.key !== 'cleared' && x.finalTotal < 1e7))) keep.add(i);
+    });
+  }
+  const dosesShown = phone ? LANDSCAPE_DOSES.filter((_, i) => keep.has(i)) : LANDSCAPE_DOSES;
+  const cols = dosesShown.length;
   const rows = LANDSCAPE_INTERVALS.length;
   const cw = (w - padL - padR) / cols;
   const ch = (h - padT - padB) / rows;
@@ -920,7 +950,7 @@ function drawLandscape() {
     ctx.textAlign = 'right';
     ctx.fillText(`${interval} h`, padL - 10, padT + ch * r + ch / 2);
     for (let c = 0; c < cols; c++) {
-      const dose = LANDSCAPE_DOSES[c];
+      const dose = dosesShown[c];
       const cell = landscape && landscape.cells.find((x) => x.doseMg === dose && x.intervalH === interval);
       const x = padL + c * cw;
       const y = padT + r * ch;
@@ -941,15 +971,15 @@ function drawLandscape() {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
   for (let c = 0; c < cols; c++) {
-    if (c % 2 !== 0 && c !== cols - 1) continue;
-    ctx.fillText(`${LANDSCAPE_DOSES[c]}`, padL + c * cw + cw / 2, padT + rows * ch + 8);
+    if (!phone && c % 2 !== 0 && c !== cols - 1) continue;
+    ctx.fillText(`${dosesShown[c]}`, padL + c * cw + cw / 2, padT + rows * ch + 8);
   }
   ctx.fillText('dose (mg)', padL + (w - padL - padR) / 2, padT + rows * ch + 20);
 
   // current regimen ring
   const cur = currentLandscapeCell();
   if (cur) {
-    const c = LANDSCAPE_DOSES.indexOf(cur.doseMg);
+    const c = dosesShown.indexOf(cur.doseMg);
     const r = LANDSCAPE_INTERVALS.indexOf(cur.intervalH);
     if (c >= 0 && r >= 0) {
       ctx.strokeStyle = '#0f1419';
