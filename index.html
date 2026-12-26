@@ -541,7 +541,7 @@
   <div class="model-grid">
     <div class="model-block">
       <h3>Growth and killing</h3>
-      <div class="eq">
+      <div class="eq eq-wide">
         <math display="block" class="eq-math">
           <mfrac><mrow><mi>d</mi><msub><mi>N</mi><mi>i</mi></msub></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac>
           <mo>=</mo>
@@ -559,8 +559,29 @@
           <mo>&#8722;</mo><mtext>persistence</mtext>
         </math>
       </div>
+      <div class="eq eq-narrow">
+        <math display="block" class="eq-math">
+          <mfrac><mrow><mi>d</mi><msub><mi>N</mi><mi>i</mi></msub></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac>
+          <mo>=</mo>
+          <msub><mi>N</mi><mi>i</mi></msub>
+          <mrow><mo>[</mo>
+            <msub><mi>g</mi><mi>i</mi></msub>
+            <mrow><mo>(</mo><mn>1</mn><mo>&#8722;</mo><mfrac><mi>B</mi><mi>K</mi></mfrac><mo>)</mo></mrow>
+            <mo>&#8722;</mo>
+            <msub><mi>k</mi><mi>i</mi></msub><mo>(</mo><mi>C</mi><mo>)</mo>
+            <mo>&#8722;</mo>
+            <msub><mi>&#956;</mi><mtext>host</mtext></msub><mo>(</mo><mi>B</mi><mo>,</mo><mi>t</mi><mo>)</mo>
+          <mo>]</mo></mrow>
+        </math>
+        <math display="block" class="eq-math">
+          <mspace width="2em"></mspace>
+          <mo>+</mo><mtext>mutation</mtext>
+          <mo>+</mo><mtext>conjugation</mtext>
+          <mo>&#8722;</mo><mtext>persistence</mtext>
+        </math>
+      </div>
       <p class="eq-note">The model's MIC is about 2.7 times its static inhibitory concentration: EC<sub>50</sub> is set to MIC × 0.5, so the concentration that halves the growth rate sits below the number the page calls MIC. Read every "between the MIC and the MPC" sentence with that factor in mind.</p>
-      <div class="eq">
+      <div class="eq eq-wide eq-fit">
         <math display="block" class="eq-math">
           <msub><mi>k</mi><mi>i</mi></msub><mo>(</mo><mi>C</mi><mo>)</mo>
           <mo>=</mo>
@@ -589,7 +610,7 @@
 
     <div class="model-block">
       <h3>Pharmacokinetics</h3>
-      <div class="eq">
+      <div class="eq eq-wide">
         <math display="block" class="eq-math">
           <mi>C</mi><mo>(</mo><mi>t</mi><mo>)</mo>
           <mo>=</mo>
@@ -597,6 +618,27 @@
           <mfrac><mrow><mi>F</mi><mo>&#183;</mo><mi>D</mi></mrow><msub><mi>V</mi><mi>d</mi></msub></mfrac>
           <mo>&#183;</mo>
           <mfrac><msub><mi>k</mi><mi>a</mi></msub><mrow><msub><mi>k</mi><mi>a</mi></msub><mo>&#8722;</mo><msub><mi>k</mi><mi>e</mi></msub></mrow></mfrac>
+          <mo>&#183;</mo>
+          <mrow><mo>(</mo>
+            <msup><mi>e</mi><mrow><mo>&#8722;</mo><msub><mi>k</mi><mi>e</mi></msub><mi>&#916;t</mi></mrow></msup>
+            <mo>&#8722;</mo>
+            <msup><mi>e</mi><mrow><mo>&#8722;</mo><msub><mi>k</mi><mi>a</mi></msub><mi>&#916;t</mi></mrow></msup>
+          <mo>)</mo></mrow>
+          <mo>&#183;</mo>
+          <msub><mi>f</mi><mi>u</mi></msub>
+        </math>
+      </div>
+      <div class="eq eq-narrow">
+        <math display="block" class="eq-math">
+          <mi>C</mi><mo>(</mo><mi>t</mi><mo>)</mo>
+          <mo>=</mo>
+          <munder><mo>&#8721;</mo><mtext>doses</mtext></munder>
+          <mfrac><mrow><mi>F</mi><mo>&#183;</mo><mi>D</mi></mrow><msub><mi>V</mi><mi>d</mi></msub></mfrac>
+          <mo>&#183;</mo>
+          <mfrac><msub><mi>k</mi><mi>a</mi></msub><mrow><msub><mi>k</mi><mi>a</mi></msub><mo>&#8722;</mo><msub><mi>k</mi><mi>e</mi></msub></mrow></mfrac>
+        </math>
+        <math display="block" class="eq-math">
+          <mspace width="2em"></mspace>
           <mo>&#183;</mo>
           <mrow><mo>(</mo>
             <msup><mi>e</mi><mrow><mo>&#8722;</mo><msub><mi>k</mi><mi>e</mi></msub><mi>&#916;t</mi></mrow></msup>
