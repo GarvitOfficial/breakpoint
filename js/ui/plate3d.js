@@ -139,6 +139,15 @@ export function drawPlate(scene, canvas, cfg = {}) {
   }
 
   /* ── geometry ──────────────────────────────────────────────────────── */
+  /* Two queues, not one. The plate is a solid the colonies stand on, and a painter's
+     algorithm cannot order a 200x100 px agar face against 1500 small boxes by a single
+     centroid: whichever way the middle of that quad fell, its far half was painted over
+     colonies nearer the camera, which is the cream z-fighting on the lawn edge. So the
+     ground is its own layer: every agar face and every terrace riser is drawn first,
+     sorted among itself, and the colonies are drawn on top of it, sorted among themselves.
+     Nothing that stands on the agar can be behind it, and the agar can never climb over
+     what it carries. */
+  const ground = [];
   const quads = [];
   const project = scene.project;
 
@@ -155,12 +164,13 @@ export function drawPlate(scene, canvas, cfg = {}) {
     const right = [1, 2, 6, 5];
     const left = [0, 3, 7, 4];
     const faces = { top, bottom, front, back, right, left };
+    const into = opts2.ground ? ground : quads;
     for (const name of FACE_ORDER) {
       if (opts2.skip && opts2.skip.includes(name)) continue;
       const idxs = faces[name];
       const pts = [p[idxs[0]], p[idxs[1]], p[idxs[2]], p[idxs[3]]];
       const depth = (pts[0].z + pts[1].z + pts[2].z + pts[3].z) / 4;
-      quads.push({
+      into.push({
         pts,
         depth,
         fill: rgb(mix([0, 0, 0], base, FACE_LIGHT[name] * (opts2.light ?? 1)))
@@ -168,15 +178,45 @@ export function drawPlate(scene, canvas, cfg = {}) {
     }
   }
 
-  /* the agar: one box per drug band, so the staircase is a stepped prism */
+  /* the agar: one box per drug band, so the staircase is a stepped prism.
+     The walls between two neighbouring bands are interior: they are coincident quads with
+     no outside face, and drawing them put a grey riser across the slab wherever the draw
+     order happened to land them on top of the agar. Only the two end walls are drawn, and
+     a step between bands gets one real riser quad of its own. */
+  const agarOf = (z) => mix([238, 234, 222], DRUG, Math.min(0.34, 0.070 * z));
   for (let z = 0; z < sim.ZONES.length; z++) {
     const x0 = -W / 2 + (z / sim.ZONES.length) * W;
     const x1 = -W / 2 + ((z + 1) / sim.ZONES.length) * W;
     const top = zoneTop(z);
     /* the wash is strongest where the drug is: the agar itself carries the gradient */
-    const wash = Math.min(0.34, 0.070 * z);
-    const agar = mix([238, 234, 222], DRUG, wash);
-    pushBox(x0, x1, -slabH, top, -D / 2, D / 2, agar, { skip: ['bottom'] });
+    const skip = ['bottom'];
+    if (z > 0) skip.push('left');
+    if (z < sim.ZONES.length - 1) skip.push('right');
+    pushBox(x0, x1, -slabH, top, -D / 2, D / 2, agarOf(z), { skip, ground: true });
+  }
+
+  /* the riser of each step: a vertical quad on the boundary, from the lower band's top to
+     the higher one's, lit as the side of the band that owns the drop */
+  for (let z = 1; z < sim.ZONES.length; z++) {
+    const xb = -W / 2 + (z / sim.ZONES.length) * W;
+    const hL = zoneTop(z - 1);
+    const hR = zoneTop(z);
+    if (Math.abs(hL - hR) < 1e-4) continue;
+    const lo = Math.min(hL, hR);
+    const hi = Math.max(hL, hR);
+    const owner = hL > hR ? z - 1 : z;
+    const face = hL > hR ? FACE_LIGHT.right : FACE_LIGHT.left;
+    const pts = [
+      project([xb, lo, -D / 2]), project([xb, lo, D / 2]),
+      project([xb, hi, D / 2]), project([xb, hi, -D / 2])
+    ];
+    if (pts.some((q) => !q)) continue;
+    const d = (pts[0].z + pts[1].z + pts[2].z + pts[3].z) / 4;
+    /* the riser is part of the ground: a colony standing on the lower band can be in front
+       of it, and a colony standing on the higher band can be behind it, but the riser
+       itself is never in front of the surface it is the edge of. Left in the colony queue
+       it painted a grey triangle through the lawn wherever the sort put it late. */
+    ground.push({ pts, depth: d, fill: rgb(mix([0, 0, 0], agarOf(owner), face)) });
   }
 
   for (let z = 1; z < sim.ZONES.length; z++) {
@@ -246,7 +286,7 @@ export function drawPlate(scene, canvas, cfg = {}) {
   if (cfg.fog !== false) {
     const near = 3.0;
     const far = 5.6;
-    for (const q of quads) {
+    for (const q of ground.concat(quads)) {
       const t = Math.max(0, Math.min(0.42, (q.depth - near) / (far - near) * 0.42));
       if (t <= 0.001) continue;
       const m = q.fill.match(/rgb\((\d+),(\d+),(\d+)\)/);
@@ -256,7 +296,20 @@ export function drawPlate(scene, canvas, cfg = {}) {
     }
   }
 
+  /* the ground first, then what stands on it */
+  ground.sort((a, b) => b.depth - a.depth);
   quads.sort((a, b) => b.depth - a.depth);
+  for (const q of ground) {
+    ctx.beginPath();
+    ctx.moveTo(q.pts[0].x, q.pts[0].y);
+    for (let i = 1; i < 4; i++) ctx.lineTo(q.pts[i].x, q.pts[i].y);
+    ctx.closePath();
+    ctx.fillStyle = q.fill;
+    ctx.fill();
+    ctx.strokeStyle = q.fill;
+    ctx.lineWidth = 0.6;
+    ctx.stroke();
+  }
   for (const q of quads) {
     ctx.beginPath();
     ctx.moveTo(q.pts[0].x, q.pts[0].y);
