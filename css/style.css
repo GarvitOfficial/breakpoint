@@ -519,7 +519,7 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 
 /* ── the dive ─────────────────────────────────────────────────────────── */
 .dive { position: relative; height: 380vh; }
-.dive-sticky { position: sticky; top: 0; height: calc(100svh - 69px); overflow: hidden; }
+.dive-sticky { position: sticky; top: 0; height: calc(100svh - 69px); overflow: hidden; background: #0a0f14; }
 .dive-stage {
   position: absolute; inset: 0; display: grid; place-items: center;
   transform-origin: 50% 46%; will-change: transform, opacity;
@@ -557,17 +557,32 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 .dive-hint { font-size: 12px; color: var(--faint); margin-top: 12px; letter-spacing: .02em; }
 .hero-plate {
   position: relative; border-radius: 14px; overflow: hidden;
-  background: radial-gradient(120% 100% at 30% 0%, #f7f5ef 0%, #e7e3d9 100%);
-  box-shadow: inset 0 0 0 1px rgba(20,26,32,.07), 0 18px 40px -28px rgba(20,26,32,.5);
+  background: #0b1015;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.06), 0 30px 60px -40px rgba(0,0,0,.9);
   pointer-events: auto;
 }
-#heroPlate { width: 100%; height: 260px; display: block; cursor: grab; touch-action: pan-y; }
+#heroPlate { width: 100%; height: 330px; display: block; cursor: grab; touch-action: pan-y; }
 .hero-plate-cap {
   position: absolute; left: 14px; top: 10px; margin: 0;
-  font-size: 10px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted);
+  font-size: 10px; letter-spacing: .05em; text-transform: uppercase; color: rgba(246,243,234,.5);
   pointer-events: none;
 }
 @media (max-width: 900px) { #heroPlate { height: 190px; } }
+.stage-pack .btn-line { color: #f6f3ea; border-color: rgba(246,243,234,.32); }
+.stage-pack .btn-line:hover { border-color: rgba(246,243,234,.6); }
+.stage-pack h1, .stage-pack .lede, .dive-caption strong, .dive-caption p,
+.dive-label, .dive-hint, .hero-onboard { color: #f6f3ea; }
+.stage-pack .lede { color: rgba(246,243,234,.80); }
+.stage-pack .eyebrow { color: #83b9ab; }
+.hero-onboard, .hero-hint-inline, .dive-caption p, .dive-hint { color: rgba(246,243,234,.62); }
+.dive-caption strong { color: #f6f3ea; }
+.dive-unit, .pack-count, .pack-derived { color: rgba(246,243,234,.55); }
+.pack-readout { color: rgba(246,243,234,.7); }
+.dive-rail button { color: rgba(246,243,234,.55); }
+.dive-rail button.on { color: #f6f3ea; }
+.dive-rail .rail-dot { border-color: rgba(246,243,234,.32); }
+/* the plate and the colony are lit panels on that dark ground */
+#diveDish, #colonyCanvas { border-radius: 12px; box-shadow: 0 40px 80px -60px #000; }
 .hero-onboard { font-size: 13.5px; color: var(--muted); max-width: 46ch; margin: 16px 0 0; line-height: 1.5; }
 .section-claim {
   font-size: 15px; color: var(--ink-2); max-width: 62ch; margin: 10px 0 0;
@@ -676,4 +691,165 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
   .dive-rail button.on::before { background: var(--accent); border-color: var(--accent); }
   input[type="range"] { height: 44px; }
   .cell-card-x { min-width: 44px; min-height: 44px; }
+}
+
+/* ── the dive is the dark register ────────────────────────────────────────
+   Appended last on purpose: the stage colours above were written for a cream
+   page, and these have to win without editing every one of them. */
+.dive-sticky { background: #0a0f14; }
+.dive .dive-caption p { color: rgba(246, 243, 234, .66); }
+.dive .dive-caption strong { color: #f6f3ea; }
+.dive .dive-label { color: #f6f3ea; }
+.dive .dive-unit { color: rgba(246, 243, 234, .55); }
+.dive .hero-hint-inline, .dive .dive-hint { color: rgba(246, 243, 234, .5); }
+.dive .stage-pack h1 { color: #f6f3ea; }
+.dive .stage-pack .lede { color: rgba(246, 243, 234, .82); }
+.dive .hero-onboard { color: rgba(246, 243, 234, .58); }
+.dive .stage-pack .btn-line { color: #f6f3ea; border-color: rgba(246, 243, 234, .32); }
+.dive .pack-count, .dive .pack-derived { color: rgba(246, 243, 234, .55); }
+
+/* guided first run */
+.btn-quiet { background: transparent; border: 1px solid rgba(240,238,230,.22); color: var(--ink, #f0eee6); }
+.btn-quiet:hover { border-color: rgba(240,238,230,.45); }
+.btn-sm { padding: 7px 13px; font-size: 12px; }
+.tour { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; padding: 0 16px 16px; pointer-events: none; }
+.tour[hidden] { display: none; }
+.tour-bar { pointer-events: auto; max-width: 760px; margin: 0 auto; display: flex; align-items: center; gap: 14px;
+  background: rgba(10,15,20,.96); border: 1px solid rgba(240,238,230,.16); border-radius: 12px; padding: 12px 16px;
+  box-shadow: 0 18px 40px rgba(0,0,0,.45); backdrop-filter: blur(6px); }
+.tour-count { font: 600 11px/1 ui-monospace, monospace; letter-spacing: .1em; color: #9fb4c4; white-space: nowrap; }
+.tour-text { margin: 0; flex: 1; color: #e8ecf0; font-size: 13.5px; line-height: 1.5; }
+.tour-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.tour-actions .btn[disabled] { opacity: .35; }
+@media (max-width: 720px) {
+  .tour { padding: 0 10px 10px; }
+  .tour-bar { flex-wrap: wrap; gap: 10px; padding: 12px; }
+  .tour-text { flex-basis: 100%; order: 3; font-size: 13px; }
+  .tour-actions { margin-left: auto; }
+  .tour-actions .btn { min-height: 40px; }
+}
+
+/* ── the workbench: one frame you operate, not a column you scroll ───────── */
+.bench { display: grid; grid-template-columns: 304px minmax(0, 1fr); gap: 26px; align-items: start;
+  max-width: 1280px; margin: 0 auto; }
+.bench-side { position: sticky; top: 62px; max-height: calc(100dvh - 78px); overflow-y: auto;
+  padding-right: 8px; scrollbar-width: thin; }
+.bench-title h2 { font-size: 27px; line-height: 1.16; margin: 6px 0 8px; }
+.bench-lede { margin: 0 0 16px; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+.bench-side .rail-block { padding: 11px 0; border-top: 1px solid var(--line); }
+.bench-side .rail-block:first-of-type { border-top: 0; padding-top: 4px; }
+.bench-view { min-width: 0; }
+.bench-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.bench-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.bench-tabs::-webkit-scrollbar { display: none; }
+.bench-tab { flex: 0 0 auto; padding: 9px 14px; border: 1px solid var(--line-2); background: transparent;
+  border-radius: 999px; font: 600 12px/1 system-ui, sans-serif; letter-spacing: .01em;
+  color: var(--muted); cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.bench-tab:hover { color: var(--ink); border-color: var(--ink-2); }
+.bench-tab.is-on { background: var(--ink); border-color: var(--ink); color: #f6f3ec; }
+.bench-outcome { flex: 0 0 auto; font: 600 11.5px/1.2 ui-monospace, monospace; letter-spacing: .04em;
+  color: var(--muted); white-space: nowrap; }
+.bench-outcome.is-good { color: #1f6b4f; }
+.bench-outcome.is-bad { color: #a8321f; }
+.bench-stage { position: relative; }
+.bench-stage .panel { margin: 0; }
+.bench-stage .panel[hidden] { display: none; }
+.bench-stage .panel-head h3 { font-size: 16px; }
+.bench-stage .panel-head p { font-size: 12.5px; }
+.bench-stage .panel-head-sub { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.bench-stage .canvas-wrap { margin: 0; }
+.bench-stage .landscape-side { margin-top: 10px; }
+.verdict-compact { margin-top: 16px; }
+.verdict-compact .verdict-head h3 { font-size: 22px; }
+.verdict-compact .verdict-text { font-size: 13px; line-height: 1.5; }
+.verdict-compact .metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.verdict-compact .metrics > div { padding: 9px 10px; }
+.verdict-compact .metrics dt { font-size: 10px; }
+.verdict-compact .metrics dd { font-size: 19px; }
+.verdict-compact .metric-gloss { font-size: 10.5px; line-height: 1.35; }
+
+@media (max-width: 960px) {
+  .bench { grid-template-columns: 1fr; gap: 12px; }
+  .bench-view { order: 1; }
+  .bench-side { order: 2; position: static; max-height: none; overflow: visible; padding-right: 0; }
+  .bench-title h2 { font-size: 22px; }
+  .bench-title { margin-bottom: 10px; }
+  .bench-bar { position: sticky; top: 0; z-index: 30; background: var(--paper, #faf8f2);
+    padding: 6px 0 8px; margin-bottom: 6px; }
+  .bench-outcome { font-size: 10.5px; max-width: 40%; overflow: hidden; text-overflow: ellipsis; }
+  .bench-tab { padding: 10px 13px; }
+  .verdict-compact { margin-top: 10px; }
+  .verdict-compact .verdict-head { gap: 8px; }
+  .verdict-compact .verdict-head h3 { font-size: 19px; }
+  .verdict-compact .verdict-text { font-size: 12.5px; }
+  .verdict-compact .metrics { display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
+    gap: 8px; padding-bottom: 4px; scrollbar-width: none; }
+  .verdict-compact .metrics::-webkit-scrollbar { display: none; }
+  .verdict-compact .metrics > div { flex: 0 0 62%; scroll-snap-align: start; }
+  .bench-side .rail-actions { position: fixed; left: 0; right: 0; bottom: 0; z-index: 55;
+    display: flex; gap: 8px; padding: 9px 10px calc(9px + env(safe-area-inset-bottom));
+    background: var(--paper, #faf8f2); border-top: 1px solid var(--line-2);
+    box-shadow: 0 -8px 24px rgba(15, 20, 25, .08); overflow-x: auto; }
+  .bench-side .rail-actions .btn { flex: 1 0 auto; min-height: 46px; white-space: nowrap; }
+  .bench-side .rail-actions .btn-wide { width: auto; }
+  body { padding-bottom: 74px; }
+}
+
+/* the tab strip owns the width; the outcome line never squeezes it */
+.bench-tabs { flex: 1 1 auto; min-width: 0; }
+.bench-outcome { max-width: 38%; overflow: hidden; text-overflow: ellipsis; }
+.bench-stage canvas { display: block; width: 100%; }
+
+/* a 150px sticky header would sit on top of the workbench bar on a phone, so the
+   header scrolls away there and the tab bar takes the top edge */
+@media (max-width: 960px) {
+  header { position: static; }
+  .bench-bar { top: 0; }
+  .lab { padding-top: 18px; }
+}
+
+/* phone: the header scrolls away, the tab bar takes the top edge, and every tab
+   is on screen without a sideways swipe */
+@media (max-width: 960px) {
+  .masthead { position: static; }
+  .bench-tabs { flex-wrap: wrap; overflow: visible; gap: 6px; }
+  .bench-tab { padding: 9px 12px; font-size: 11.5px; }
+  .bench-outcome { display: block; max-width: 100%; font-size: 10.5px; letter-spacing: .02em; }
+  .bench-bar { flex-direction: column; align-items: stretch; gap: 4px; }
+}
+
+/* before the first run the stage says what to do instead of showing blank canvas */
+.stage-empty { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 24px;
+  background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+.stage-empty[hidden] { display: none; }
+.stage-empty-mark { font-size: 26px; color: var(--accent, #2f7e72); opacity: .5; }
+.stage-empty p { margin: 0; max-width: 34ch; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+.stage-empty strong { color: var(--ink); }
+
+/* thumb-sized controls on a phone: sliders get a 44px touch band, segmented
+   buttons and selects are tall enough to hit without aiming */
+@media (max-width: 960px) {
+  input[type="range"] { height: 44px; }
+  input[type="range"]::-webkit-slider-thumb { width: 26px; height: 26px; }
+  input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; }
+  .segmented button, .segmented .seg, .segmented label { min-height: 42px; }
+  .preset { min-height: 44px; }
+  .select { min-height: 44px; font-size: 14px; }
+  .switch { min-height: 44px; }
+}
+
+/* selection must not look like hover: the chosen drug carries an accent rule and
+   a filled mark, and hover on the others is only a hint */
+#drugSeg button.is-active { background: #fff; box-shadow: inset 0 0 0 1.5px var(--accent, #2f7e72), 0 1px 2px rgba(15,20,25,.10); font-weight: 600; }
+#drugSeg button.is-active span:first-child::before { content: "●"; color: var(--accent, #2f7e72); font-size: 8px; margin-right: 6px; vertical-align: 2px; }
+#drugSeg button:hover:not(.is-active) { background: rgba(15,20,25,.045); }
+.segmented button.is-active { box-shadow: inset 0 0 0 1.5px var(--ink), 0 1px 2px rgba(15,20,25,.10); }
+
+/* a label that wraps is better than a label cut in half */
+.verdict-compact .metrics dt { white-space: normal; overflow-wrap: anywhere; }
+.verdict-compact .metrics dd { overflow-wrap: anywhere; }
+
+@media (max-width: 960px) {
+  body { padding-bottom: 84px; scroll-padding-bottom: 84px; }
 }
