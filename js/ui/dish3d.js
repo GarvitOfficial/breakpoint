@@ -75,7 +75,9 @@ function stageOn(el) {
     if (!sim || !visible || !stageOn(canvas) || !sim.frames || !sim.frames.length) return;
     /* the hero turns at a fraction of a degree per frame: drawing it sixty times a second
        costs the page its frame budget for a motion nobody can see the difference in */
-    if (opts.fps && now - lastDraw < 1000 / opts.fps - 1) return;
+    /* the cap governs the idle turn only: while the canvas is being dragged the scene
+       redraws every frame, so the object tracks the pointer instead of stepping */
+    if (opts.fps && !scene.dragging && now - lastDraw < 1000 / opts.fps - 1) return;
     lastDraw = now;
 
     const dt = now - last;
