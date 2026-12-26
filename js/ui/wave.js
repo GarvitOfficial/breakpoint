@@ -175,8 +175,11 @@ export function createWave(canvas, opts = {}) {
         const fold = Math.pow(2, BIN_EDGES[b]);
         const base = CLASS_RGB[classOf(fold)];
         const fog = Math.max(0, Math.min(0.62, (depth - 2.9) / 3.6));
-        const shade = 0.82 + 0.18 * Math.min(1, peak * 1.6);
-        const col = mix(mix(base, [255, 255, 255], dark ? 0.05 + 0.15 * shade : 1 - shade), FOG, fog);
+        /* the surface carries the categorical colour, so it has to be the legend's colour:
+           the light model washed each band toward white by up to 18 percent and the lit
+           face read as a paler family than the swatches it is supposed to key to. Only the
+           depth fog now mixes anything in. */
+        const col = mix(base, FOG, fog * 0.85);
         const fill = `rgb(${col[0]},${col[1]},${col[2]})`;
         quads.push({ pts, depth, fill, stroke: fill, strokeWidth: 0.6 });
       }
