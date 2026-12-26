@@ -295,11 +295,28 @@ function snapshotRadial(Ns, Ds, cellConc, cellZone, inside, mic, mic0) {
 /** Which terrace the population has reached, and how far it can go. */
 export function plateSummary(sim) {
   const last = sim.frames[sim.frames.length - 1];
-  let front = 0;
+  /* measured against the seeded plate, not against a flat threshold: the seeded columns
+     pass 1e4 from the first frame, so a flat test can only ever report the seed band */
+  const first = sim.frames[0];
+  let seedBand = 0;
+  for (let x = 0; x < sim.COLS; x++) {
+    let baseDensity = 0;
+    for (let y = 0; y < sim.ROWS; y++) baseDensity += first.density[y * sim.COLS + x];
+    if (baseDensity > 1e4) seedBand = Math.max(seedBand, sim.zoneOf[x]);
+  }
+  let front = seedBand;
+  let advanced = false;
   for (let x = 0; x < sim.COLS; x++) {
     let colDensity = 0;
-    for (let y = 0; y < sim.ROWS; y++) colDensity += last.density[y * sim.COLS + x];
-    if (colDensity > 1e4) front = Math.max(front, sim.zoneOf[x]);
+    let baseDensity = 0;
+    for (let y = 0; y < sim.ROWS; y++) {
+      colDensity += last.density[y * sim.COLS + x];
+      baseDensity += first.density[y * sim.COLS + x];
+    }
+    if (colDensity > Math.max(1e4, baseDensity * 10) && sim.zoneOf[x] > seedBand) {
+      advanced = true;
+      front = Math.max(front, sim.zoneOf[x]);
+    }
   }
   let total = 0;
   let res = 0;
@@ -311,7 +328,8 @@ export function plateSummary(sim) {
   }
   return {
     frontZone: front,
-    frontLabel: `${ZONES[front]}× MIC`,
+    advanced,
+    frontLabel: advanced ? `${ZONES[front]}× MIC` : 'no advance past the seeded step',
     total,
     resistantFraction: total > 0 ? res / total : 0,
     maxFold
