@@ -117,8 +117,10 @@ export function createDive(opts = {}) {
     const left = TOTAL - taken.filter(Boolean).length;
     const r = regimen();
     countEl.textContent = `${left} of ${TOTAL} left`;
-    derivedEl.textContent = r.due > 0
-      ? `${r.days} days · ${r.popped} of ${r.due} due taken · ${Math.round(r.adherence * 100)}%`
+    /* one denominator, not two: the percentage and the fraction have to count the same
+       things, and the prescription is fifteen doses */
+    derivedEl.textContent = r.popped > 0
+      ? `${r.days} days · ${r.popped} of ${TOTAL} doses taken · ${Math.round(r.adherence * 100)}%`
       : `${r.days} days · none taken`;
   }
 

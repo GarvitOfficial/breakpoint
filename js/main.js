@@ -548,6 +548,11 @@ function renderVerdict() {
   const n = narrative(result);
   $('verdictTitle').textContent = n.title;
   $('verdictText').textContent = n.text;
+  const bo = $('benchOutcome');
+  if (bo) {
+    bo.textContent = n.title;
+    bo.className = 'bench-outcome ' + (result.endState.key === 'cleared' ? 'is-good' : 'is-bad');
+  }
 
   const tiles = [
     { k: 'Peak load', v: `${fmtNum(m.peakTotal)}`, s: 'CFU/mL', g: 'The highest the infection got. Above about 10⁷ the infection is at full strength.' },
@@ -631,11 +636,110 @@ function dominantClass(r, idx) {
   return parts.length ? parts.join(' plus ') : 'the wild type';
 }
 
+
+/* ── the guided first run ─────────────────────────────────────────────────
+   Four steps, one click: the course, what the drug does, the cell that survives,
+   and why the next course fails. It applies the presets that tell that story, so
+   the reader is not asked to set anything up before anything happens. */
+
+const TOUR = [
+  {
+    at: '#top',
+    preset: 'standard',
+    text: 'Fifteen doses over five days. Press a blister and the course changes; every panel on the page follows. This is the full course, every dose taken.'
+  },
+  {
+    at: '#top',
+    preset: 'early',
+    text: 'Now the same drug, but the course stops after two days. Six of the fifteen doses were taken. Watch the drug panel: nothing is left in the body by day three.'
+  },
+  {
+    at: '#dishSection',
+    preset: null,
+    text: 'The population was not gone. On the plate, a mutant appears at 4x the wild-type MIC and climbs one step at a time, because the drug that would have killed it stopped arriving.'
+  },
+  {
+    at: '#verdict',
+    preset: null,
+    text: 'This is what the next course meets: a population that already carries the mutations. Same drug, same dose, less effect. That is resistance, and it was selected here, not inherited.'
+  }
+];
+
+let tourStep = -1;
+
+function showTour(i) {
+  const bar = $('tour');
+  if (!bar) return;
+  tourStep = Math.max(0, Math.min(TOUR.length - 1, i));
+  const step = TOUR[tourStep];
+  bar.hidden = false;
+  $('tourCount').textContent = `${tourStep + 1} / ${TOUR.length}`;
+  $('tourText').textContent = step.text;
+  $('tourBack').disabled = tourStep === 0;
+  $('tourNext').textContent = tourStep === TOUR.length - 1 ? 'Done' : 'Next';
+  if (step.preset) {
+    const p = PRESETS.find((x) => x.id === step.preset);
+    if (p) applyPreset(p);
+  }
+  const target = document.querySelector(step.at);
+  if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function endTour() {
+  const bar = $('tour');
+  if (bar) bar.hidden = true;
+  tourStep = -1;
+}
+
+
+/* ── the workbench frame ─────────────────────────────────────────
+   One frame, one visualisation at a time. Switching a tab is a redraw, not a
+   scroll, and the canvases are sized for the width they are actually shown at. */
+
+let currentTab = 'pop';
+
+function sizeCanvases() {
+  const narrow = window.innerWidth < 960;
+  const set = (id, h) => {
+    const c = $(id);
+    if (!c) return;
+    c.dataset.cssh = String(h);
+    c.style.height = h + 'px';
+    c.setAttribute('height', h);
+  };
+  set('chartPop', narrow ? 200 : 300);
+  set('chartPk', narrow ? 185 : 260);
+  set('chartComp', narrow ? 140 : 180);
+  set('chartMech', narrow ? 120 : 150);
+  set('chartMic', narrow ? 185 : 240);
+  set('dish', narrow ? 185 : 230);
+  set('chartLandscape', narrow ? 240 : 300);
+}
+
+function setTab(name) {
+  const tabs = Array.prototype.slice.call(document.querySelectorAll('.bench-tab'));
+  const panels = Array.prototype.slice.call(document.querySelectorAll('.bench-stage .panel'));
+  if (!tabs.length || !panels.length) return;
+  tabs.forEach((t) => {
+    const on = t.dataset.tab === name;
+    t.classList.toggle('is-on', on);
+    t.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  panels.forEach((pn) => { pn.hidden = pn.dataset.tab !== name; });
+  currentTab = name;
+  requestAnimationFrame(() => {
+    if (result) renderAll(playhead);
+    if (landscape) drawLandscape();
+  });
+}
+
 /* ───────────────────────────── playback ───────────────────────────── */
 
 function play() {
   if (playing) return;
   playing = true;
+  const empty = $('stageEmpty');
+  if (empty) empty.hidden = true;
   $('playBtn').textContent = 'Running…';
   const start = performance.now();
   const duration = 4600;
@@ -654,14 +758,9 @@ function play() {
       $('playBtn').textContent = 'Run again';
       renderAll(1);
       renderVerdict();
-      /* the whole point of pressing Run is the outcome: if it is off screen, go to it */
-      const v = $('verdict');
-      if (v) {
-        const r = v.getBoundingClientRect();
-        if (r.top < 0 || r.top > window.innerHeight * 0.7) {
-          v.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-      }
+      /* Nothing moves the viewport here. The outcome sits directly under the
+         stage, and the bench bar carries it in one line, so pressing Run never
+         yanks the reader away from the thing they just pressed. */
     }
   };
   rafId = requestAnimationFrame(tick);
@@ -755,7 +854,8 @@ function drawLandscape() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const rect = canvas.getBoundingClientRect();
   const w = rect.width || 700;
-  const h = 300;
+  const h = Number(canvas.dataset.cssh) || 300;
+  canvas.style.height = h + 'px';
   canvas.width = Math.round(w * dpr);
   canvas.height = Math.round(h * dpr);
   const ctx = canvas.getContext('2d');
@@ -1066,6 +1166,21 @@ function wire() {
     syncControls();
     computeAndRender(true);
   });
+  const tourStart = $('tourStart');
+  if (tourStart) tourStart.addEventListener('click', () => showTour(0));
+  const tourNext = $('tourNext');
+  if (tourNext) tourNext.addEventListener('click', () => {
+    if (tourStep >= TOUR.length - 1) endTour();
+    else showTour(tourStep + 1);
+  });
+  const tourBack = $('tourBack');
+  if (tourBack) tourBack.addEventListener('click', () => showTour(tourStep - 1));
+  const tourEnd = $('tourEnd');
+  if (tourEnd) tourEnd.addEventListener('click', endTour);
+  document.querySelectorAll('.bench-tab').forEach((t) => {
+    t.addEventListener('click', () => setTab(t.dataset.tab));
+  });
+  sizeCanvases();
   $('playBtn').addEventListener('click', play);
   $('replayBtn').addEventListener('click', play);
   $('resetBtn').addEventListener('click', () => {
@@ -1186,10 +1301,11 @@ function wire() {
     syncPresetActive();
     syncControls();
     computeAndRender(true);
-    $('lab').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setTab('pop');
   });
 
   window.addEventListener('resize', () => {
+    sizeCanvases();
     if (result) renderAll(playhead);
     if (landscape) drawLandscape();
   });
@@ -1223,9 +1339,12 @@ function init() {
      of the page is dimensional rather than typographic */
   if ($('heroPlate')) {
     heroPlate = createDish3D($('heroPlate'), {
-      yaw: -0.62, pitch: 0.48, distance: 3.6, fov: 0.95, vy: 0.56, autoSpin: 0.055,
+      yaw: -0.62, pitch: 0.46, distance: 3.15, fov: 0.98, vy: 0.58, autoSpin: 0.055,
       /* at this size the axis labels and the scale bar are noise, not information */
-      scaleBar: false, showZoneLabels: false
+      scaleBar: false, showZoneLabels: false,
+      /* the object owns the frame: it floats on the dark ground instead of sitting in a
+         cream box, lit from one side */
+      bgTop: '#11171d', bgBot: '#070a0e', fogColor: [10, 14, 19], floorGrid: false, pool: false
     });
   }
   /* clicking the plate drops a fully resistant colony at that spot. The renderer had
@@ -1254,6 +1373,11 @@ function init() {
   });
 
   computeAndRender(true);
+  /* open on the finished default course, not on an empty frame: the reader should see
+     what the thing does before pressing anything, and Run replays it from day zero */
+  if (result) renderAll(1);
+  const empty0 = $('stageEmpty');
+  if (empty0 && result) empty0.hidden = true;
   renderValidation();
   renderParams();
   renderSources();
