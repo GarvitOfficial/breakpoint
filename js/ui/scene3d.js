@@ -34,7 +34,9 @@ export function createScene(canvas, opts = {}) {
   let hoverCb = null;
 
   function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    /* a slowly turning object does not need a retina backing store: the hero asks for 1
+       and halves the pixels it has to fill on every frame */
+    dpr = Math.min(opts.dpr ?? 2, window.devicePixelRatio || 1, 2);
     /* offsetWidth is the untransformed layout box: the dive scales this canvas, and
        sizing from the scaled rect resized the backing store on every scroll frame */
     w = canvas.offsetWidth || 700;
