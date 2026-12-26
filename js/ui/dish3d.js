@@ -67,7 +67,7 @@ function stageOn(el) {
   const st = el.closest ? el.closest('.dive-stage') : null;
   if (!st) return true;
   const o = parseFloat(st.style.opacity || '1');
-  return !(o <= 0.02);
+  return o > 0.2;
 }
 
   function render(now) {
@@ -154,7 +154,7 @@ function stageOn(el) {
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver((entries) => {
       for (const e of entries) visible = e.isIntersecting;
-    }, { threshold: 0.05 });
+    }, { threshold: 0.5 });
     io.observe(canvas);
   }
 
