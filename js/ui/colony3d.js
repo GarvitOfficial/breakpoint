@@ -143,13 +143,15 @@ export function createColony3D(canvas, opts = {}) {
 
     for (const d of order) {
       /* contact shadow first: the dome is on the agar, not above it */
-      const base = ring(d.x, 0.003, d.z, d.r * 1.06, 30);
+      /* pushed away from the key light, which comes from the upper left: a shadow
+         directly under a dome reads as a drawn ellipse, one offset reads as contact */
+      const base = ring(d.x + d.r * 0.16, 0.003, d.z + d.r * 0.16, d.r * 1.06, 30);
       if (base.some((p) => !p)) continue;
       ctx.beginPath();
       ctx.moveTo(base[0].x, base[0].y);
       for (let i = 1; i < base.length; i++) ctx.lineTo(base[i].x, base[i].y);
       ctx.closePath();
-      ctx.fillStyle = 'rgba(34,38,40,.13)';
+      ctx.fillStyle = 'rgba(18,22,24,.34)';
       ctx.fill();
 
       /* the dome, as horizontal slices from the agar up to the crown. One gradient,
@@ -212,13 +214,30 @@ export function createColony3D(canvas, opts = {}) {
           ctx.stroke();
           ctx.setLineDash([]);
           /* a dashed ring with no words is a mystery: it names itself now */
-          const lab = scene.project([d.x + d.r * 1.34, 0.004, d.z]);
+          /* the words sat to the right of the ring, over a pale dome, at 1.85:1. They go
+             to the left edge of the ring, on the dark ground, with a halo behind them. */
+          const lab = scene.project([d.x - d.r * 1.5, 0.004, d.z + d.r * 1.15]);
           if (lab) {
             ctx.font = '12px ui-monospace, Menlo, monospace';
-            ctx.fillStyle = 'rgba(246,243,234,.9)';
-            ctx.textAlign = 'left';
+            ctx.textAlign = 'right';
             ctx.textBaseline = 'middle';
-            ctx.fillText('one colony', lab.x + 8, lab.y);
+            ctx.lineJoin = 'round';
+            ctx.lineWidth = 3.5;
+            ctx.strokeStyle = 'rgba(10,14,17,.92)';
+            ctx.strokeText('one colony', lab.x - 8, lab.y);
+            ctx.fillStyle = '#f6f3ea';
+            ctx.fillText('one colony', lab.x - 8, lab.y);
+            /* a leader back to the ring, so the words are attached to the colony they name
+               rather than floating in the grey beside it */
+            const ringEdge = scene.project([d.x - d.r * 1.30, 0.004, d.z + d.r * 0.30]);
+            if (ringEdge) {
+              ctx.beginPath();
+              ctx.moveTo(lab.x + 1, lab.y);
+              ctx.lineTo(ringEdge.x - 2, ringEdge.y);
+              ctx.strokeStyle = 'rgba(226,178,96,.75)';
+              ctx.lineWidth = 1.1;
+              ctx.stroke();
+            }
           }
         }
       }
