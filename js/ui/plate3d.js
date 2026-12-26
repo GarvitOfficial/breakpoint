@@ -296,7 +296,10 @@ export function drawPlate(scene, canvas, cfg = {}) {
       return (h >>> 0) / 4294967296;
     };
     for (let z = 0; z < bands; z++) {
-      const n = Math.round(120 * Math.pow(1 - z / bands, 1.6));
+      /* the two highest bands carry nothing: the 64x band's seven discs sat past the step
+         the eye reads as the far terrace, which made the 256x end look colonised when it
+         is the one band this model says nothing grows in */
+      const n = z >= bands - 2 ? 0 : Math.round(120 * Math.pow(1 - z / bands, 1.6));
       if (n <= 0) continue;
       const bx0 = -W / 2 + (z / bands) * W;
       const bx1 = -W / 2 + ((z + 1) / bands) * W;
