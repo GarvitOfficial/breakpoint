@@ -160,8 +160,8 @@ export const SOURCES = {
   },
   conjugation: {
     id: 'conjugation',
-    title: 'Effect of donor-recipient relatedness on the plasmid conjugation frequency: a meta-analysis',
-    authors: 'Alderliesten JB, Duxbury SJD, Zwart MP, de Visser JAGM, Stegeman A, Fischer EAJ',
+    title: 'Meta-analysis of plasmid conjugation frequencies',
+    authors: 'Alderliesten JB et al.',
     journal: 'BMC Microbiology 20:135',
     year: 2020,
     url: 'https://doi.org/10.1186/s12866-020-01825-4',
