@@ -581,6 +581,8 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
   position: absolute; inset: 0; display: grid; place-items: center;
   transform-origin: 50% 46%; will-change: transform, opacity;
   pointer-events: none;
+  /* the zoom crops inside the card, never off the viewport */
+  overflow: hidden;
 }
 .dive-stage[data-stage="0"] { pointer-events: auto; }
 .stage-pack {
@@ -656,6 +658,9 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
   font-size: 15px; color: var(--ink-2); max-width: 62ch; margin: 10px 0 0;
   padding-left: 14px; border-left: 2px solid var(--line);
 }
+/* the caption column stops collapsing into a ribbon: at 209 px the cell's last
+   paragraph fell below the fold of a stage you cannot scroll through */
+@media (min-width: 901px) { .dive-caption { min-width: 320px; } }
 .dive-caption p { font-size: 15px; color: var(--ink-2); max-width: 30ch; }
 .dive-caption strong { font-family: var(--serif); font-size: 22px; font-weight: 600; letter-spacing: -.01em; display: block; margin-bottom: 10px; color: var(--ink); }
 
@@ -671,19 +676,23 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 .dive-scale-rule { display: block; width: 56px; height: 1px; background: var(--line-2); position: relative; }
 .dive-scale-rule::before, .dive-scale-rule::after { content: ""; position: absolute; top: -3px; width: 1px; height: 7px; background: var(--line-2); }
 .dive-scale-rule::before { left: 0; } .dive-scale-rule::after { right: 0; }
+/* the legend annotates the object, so it sits in the art cell's bottom-left corner
+   instead of floating on the right edge, where it printed ONE COLONY and 1 um straight
+   through the body copy of the caption */
 .dive-rail {
-  position: absolute; right: clamp(14px, 3vw, 36px); top: 50%; transform: translateY(-50%);
-  z-index: 30; display: grid; gap: 14px; align-items: start;
+  position: absolute; left: clamp(20px, 5vw, 72px); bottom: clamp(96px, 14vh, 150px);
+  right: auto; top: auto; transform: none;
+  z-index: 30; display: grid; gap: 10px; align-items: start; justify-items: start;
 }
 .dive-rail button {
   display: flex; align-items: center; gap: 9px; border: 0; background: none; padding: 0;
-  cursor: pointer; text-align: right; color: var(--muted); transition: color .25s;
+  cursor: pointer; text-align: left; color: var(--muted); transition: color .25s;
 }
 .dive-rail .rail-dot {
   width: 7px; height: 7px; border-radius: 50%; border: 1px solid #c9c4b8;
-  background: transparent; transition: all .25s; flex: none; order: 2;
+  background: transparent; transition: all .25s; flex: none; order: 0;
 }
-.dive-rail .rail-meta { display: grid; gap: 1px; justify-items: end; }
+.dive-rail .rail-meta { display: grid; gap: 1px; justify-items: start; }
 .dive-rail .rail-name { font-size: 10px; letter-spacing: .06em; text-transform: uppercase; opacity: 0; transition: opacity .25s; }
 .dive-rail .rail-unit { font-size: 10px; font-family: var(--mono); opacity: .55; }
 .dive-rail button.on { color: var(--ink); }
@@ -808,7 +817,13 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 /* ── the workbench: one frame you operate, not a column you scroll ───────── */
 .bench { display: grid; grid-template-columns: 304px minmax(0, 1fr); gap: 26px; align-items: start;
   max-width: 1280px; margin: 0 auto; }
-.bench-side { position: sticky; top: 62px; max-height: calc(100dvh - 78px); overflow-y: auto;
+/* The side rail used to be a sticky panel with its own scroll box. At 1920x1080 its
+   content is taller than the box, so the dose, interval, course length and doses-taken
+   controls sat below the panel's internal fold: present in the DOM, moving the model, and
+   impossible to reach with a mouse, because the wheel scrolls the page and not the panel.
+   It is now a plain column as tall as its content, scrolling with the page, so every
+   control is reachable by the same scroll as everything else. */
+.bench-side { position: static; max-height: none; overflow: visible;
   padding-right: 8px; scrollbar-width: thin; }
 .bench-title h2 { font-size: 27px; line-height: 1.16; margin: 6px 0 8px; }
 .bench-lede { margin: 0 0 16px; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
@@ -1287,7 +1302,10 @@ h1, .stage-pack h1 { font-size: clamp(38px, 5vw, var(--t-h1)); }
   .stage-pack .hero-hint-inline { margin: 4px 0 0; font-size: 10px; }
   .stage-pack h1 { margin-bottom: 10px; }
   .stage-pack .lede { margin-bottom: 10px; }
-  #pack { max-width: min(270px, 30vh); }
+  /* the blister hit rectangles are one row pitch tall, so the row pitch IS the hit
+     height: the pack takes the width the phone has, rather than a 270px cap that left
+     21px rows and put the neighbouring rows' targets against each other */
+  #pack { max-width: min(94vw, 46vh); }
   .hero-controls { margin-top: 4px; }
   .pack-readout { font-size: 12px; }
 }
