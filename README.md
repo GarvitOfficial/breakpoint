@@ -1,6 +1,6 @@
-# Trough
+# Breakpoint
 
-![Trough](assets/poster.png)
+![Breakpoint](assets/poster.png)
 
 **An antibiotic resistance evolution lab.** Set a course — drug, dose, interval, duration,
 adherence, one drug or two — and watch a bacterial population evolve against it. Every
@@ -15,7 +15,7 @@ Static site. No build step, no server, no CDN, no analytics. Open the folder and
 
 ## Demo
 
-- **Live:** https://garvitofficial.github.io/trough/
+- **Live:** https://garvitofficial.github.io/breakpoint/
 - **Video:** [assets/demo.mp4](assets/demo.mp4)
 - **Poster:** [assets/poster.png](assets/poster.png)
 
@@ -107,8 +107,8 @@ run in the page and in `npm test`:
 Any static file server works; ES modules need `http://`, not `file://`.
 
 ```bash
-git clone https://github.com/Garvitofficial/trough.git
-cd trough
+git clone https://github.com/Garvitofficial/breakpoint.git
+cd breakpoint
 python3 -m http.server 8000
 # open http://localhost:8000
 ```
