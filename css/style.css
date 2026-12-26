@@ -853,3 +853,100 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 @media (max-width: 960px) {
   body { padding-bottom: 84px; scroll-padding-bottom: 84px; }
 }
+
+/* the tour bar must clear the fixed action bar, and its buttons must be tappable */
+@media (max-width: 960px) {
+  .tour { bottom: 72px; padding: 0 10px 10px; }
+  .tour-bar { border-radius: 14px; }
+  .tour-actions .btn { min-height: 44px; }
+}
+
+/* the wave is a dark band, deliberately: the two showpieces on this page are the dive
+   and the surface, and both sit on the same ground. The lab between them is paper. */
+.wave-section { max-width: none; margin: 0; background: #0a0f14; border-top: 0; color: #e8ecf0; }
+.wave-section > .section-head { max-width: 1280px; margin: 0 auto; }
+.wave-section .eyebrow { color: rgba(246,243,234,.5); }
+.wave-section h2 { color: #f4f1e9; }
+.wave-section .section-sub { color: rgba(246,243,234,.62); }
+.wave-section .wave-wrap { max-width: 1280px; margin: 0 auto; border-color: #1c2933; }
+
+/* the scale ladder sat on top of the blister card at desktop widths */
+@media (min-width: 900px) {
+  .stage-pack { padding-right: clamp(96px, 9vw, 150px); }
+}
+
+/* the hero has to fit the frame it is drawn in: at 720px tall the copy ran under the
+   caption band and the blister card hung past the bottom of the viewport, which is how
+   the scale rule ended up printed across the capsules */
+.stage-pack { height: 100%; padding-bottom: clamp(64px, 11vh, 108px); align-content: center; }
+.stage-pack .hero-copy { max-height: 100%; overflow: visible; }
+#pack { max-height: calc(100% - 8px); width: auto; max-width: min(620px, 100%); }
+@media (min-width: 900px) and (max-height: 820px) {
+  .stage-pack h1 { font-size: clamp(26px, 3.6vw, 38px); }
+  .stage-pack .lede { font-size: 14px; line-height: 1.5; }
+  .stage-pack .hero-onboard { font-size: 12px; line-height: 1.45; }
+  .dive-hud { bottom: 14px; }
+}
+
+/* the blister card is sized by width, so its height has to be capped by width too:
+   at 720px tall it ran past the bottom of the frame and under the caption band */
+@media (min-width: 900px) {
+  #pack { max-width: min(560px, 52vh); }
+  .dive-hud { bottom: clamp(10px, 2.6vh, 30px); }
+}
+
+/* phone: one column, so the copy and the card have to share 775px. The card gives way. */
+@media (max-width: 900px) {
+  #pack { max-width: min(320px, 33vh); }
+  .stage-pack { padding-bottom: 56px; gap: 8px; }
+}
+
+/* one column on a phone: two auto rows, or the grid splits the frame in half and the
+   blister card is pushed out of the bottom of it */
+@media (max-width: 900px) {
+  .stage-pack { grid-template-rows: auto auto; padding: 40px 20px 30px; }
+}
+
+/* let the column be its own height on a phone instead of filling the frame: filling it
+   split the space between two rows and pushed the blister card out of the bottom */
+@media (max-width: 900px) {
+  .stage-pack { height: auto; align-content: start; grid-template-rows: auto auto; }
+  .pack-wrap { max-height: 260px; }
+}
+
+/* phone hero: one screen, one job. The plate has its own stage a scroll away, so the card
+   goes; the header already carries "Go to the lab"; and the copy keeps clear of the
+   scale ladder so the dots never land on a sentence. */
+@media (max-width: 900px) {
+  .stage-pack .hero-plate { display: none; }
+  .stage-pack .hero-onboard { display: none; }
+  .stage-pack .btn-quiet { display: none; }
+  .stage-pack .hero-copy { padding-right: 46px; }
+  .stage-pack h1 { margin-bottom: 14px; }
+  .stage-pack .lede { margin-bottom: 16px; }
+  .pack-wrap { max-height: none; }
+  #pack { max-width: min(340px, 40vh); }
+}
+
+/* the card has to finish above the fixed action bar, and the ladder belongs at the top
+   of the frame where nothing else lives */
+@media (max-width: 900px) {
+  #pack { max-width: min(280px, 28vh); }
+  .stage-pack h1 { font-size: clamp(26px, 7.6vw, 34px); }
+  .stage-pack .lede { font-size: 13.5px; line-height: 1.48; }
+  .dive-rail { top: 76px; transform: none; }
+}
+
+/* the ladder drew two circles per stop on a touch screen: the real dot and the hit-area
+   pseudo-element. One dot, one target. */
+@media (pointer: coarse) {
+  .dive-rail .rail-dot { display: none; }
+}
+
+/* on the dark ground the third hero button and the ladder units were dark on dark */
+.stage-pack .btn-quiet { color: #f6f3ea; border-color: rgba(246,243,234,.30); background: transparent; }
+.stage-pack .btn-quiet:hover { border-color: rgba(246,243,234,.6); }
+.dive-rail .rail-unit, .dive-rail .rail-name { color: rgba(246,243,234,.62); }
+.dive-rail button { color: rgba(246,243,234,.62); }
+.dive-rail button.on { color: #f6f3ea; }
+.dive-rail .rail-dot { border-color: rgba(246,243,234,.45); }
