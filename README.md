@@ -1,4 +1,4 @@
-# Trough
+# Breakpoint
 
 ![static site](https://img.shields.io/badge/site-static-informational)
 ![no dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
@@ -6,7 +6,7 @@
 ![tests](https://img.shields.io/badge/tests-12%20passing-brightgreen)
 ![licence](https://img.shields.io/badge/licence-MIT-blue)
 
-![The lab, mid course](assets/screenshots/lab.png)
+![The opening screen: a blister pack with three days of doses taken](assets/screenshots/lab.png)
 
 **An antibiotic resistance evolution lab.** Set a course: drug, dose, interval, duration,
 adherence, one drug or two. Then watch a bacterial population evolve against it. Every panel
@@ -21,25 +21,30 @@ Static site. No build step, no server, no CDN, no analytics. Open the folder and
 flowchart TD
   index[index.html] --> main[js/main.js]
   main --> params[js/model/params.js]
-  main --> pk[js/model/pk.js]
   main --> engine[js/model/engine.js]
   main --> spatial[js/model/spatial.js]
   main --> dive[js/dive.js]
-  engine --> chart[js/ui/chart.js]
-  engine --> dish[js/ui/dish.js]
-  engine --> wave[js/ui/wave.js]
-  spatial --> dish2d[js/ui/dish2d.js]
-  spatial --> dish3d[js/ui/dish3d.js]
-  spatial --> dish3dStair[js/ui/dish3dStair.js]
-  engine --> colony3d[js/ui/colony3d.js]
-  dish3d --> scene3d[js/ui/scene3d.js]
-  dish3dStair --> plate3d[js/ui/plate3d.js]
-  colony3d --> scene3d
+  main --> chart[js/ui/chart.js]
+  main --> dish[js/ui/dish.js]
+  main --> dish2d[js/ui/dish2d.js]
+  main --> dish3d[js/ui/dish3d.js]
+  main --> stair[js/ui/dish3dStair.js]
+  main --> colony[js/ui/colony3d.js]
+  main --> wave[js/ui/wave.js]
+  engine --> pk[js/model/pk.js]
+  spatial --> pk
+  spatial --> params
+  dish3d --> plate[js/ui/plate3d.js]
+  stair --> plate
+  dish3d --> scene[js/ui/scene3d.js]
+  stair --> scene
+  colony --> scene
+  wave --> scene
 ```
 
-The model layer is pure functions over plain objects, with no DOM access. The UI layer draws
-what the model returns on canvas. `index.html` is the only page, and `js/main.js` is the only
-place that holds state.
+Arrows are imports. The model layer is pure functions over plain objects with no DOM access.
+The UI modules are factories that take a canvas and return a draw function, and they import
+the model, never the other way round. `js/main.js` is the only module that holds state.
 
 ## What it does
 
@@ -136,40 +141,54 @@ Deploying to GitHub Pages needs nothing else: the repository root is the site.
 npm test
 ```
 
-Twelve checks on the model: the five validation scenarios, the published peak concentrations
-for each drug, MIC composition across mechanisms, reproducibility from a seed, and
-non negativity of every population. No dependencies, nothing to install, `node --test` runs
-them directly.
+Twelve checks, all on the model, nothing to install:
+
+1. Pharmacokinetics reproduce the published peak concentrations for each drug.
+2. MIC multipliers compose across mechanisms.
+3. An untreated infection grows to the carrying capacity.
+4. A course held above the MPC clears without amplifying mutants.
+5. A sub therapeutic dose selects a resistant population.
+6. Stopping a course early leaves a reservoir that regrows.
+7. A second drug rescues a dose that fails alone.
+8. Every published validation scenario passes as a suite.
+9. A run is reproducible from its seed, and adherence changes the outcome.
+10. Populations never go negative and always stay finite.
+11. The MIC distribution tracks the genotype mix.
+12. A dose sweep finds both clearing and selecting regimens.
 
 ## Project structure
 
 ```
-index.html            the page
-poster.html           the 3D poster, rendered to assets/poster.png
-css/style.css         design system and layout
-js/main.js            state, controls, playback, sharing
-js/model/params.js    every parameter, with its source
-js/model/pk.js        pharmacokinetics and the dose schedule
-js/model/engine.js    the simulation, the dose sweep and the validation suite
-js/model/spatial.js   the gradient plate, a 42 x 20 spatial model on the same parameters
-js/ui/chart.js        canvas charts, hand drawn
-js/ui/dish.js         the petri dish
-js/ui/dish2d.js       the flat plate
-js/ui/dish3d.js       the plate in perspective, flat and extruded
-js/ui/dish3dStair.js  the stepped plate, one block per drug band
-js/ui/plate3d.js      the plate geometry shared by the 3D plate views
-js/ui/colony3d.js     a colony as a surface you can turn
-js/ui/scene3d.js      a small perspective renderer with orbit controls
-js/ui/wave.js         the 3D resistance surface
-js/dive.js            the scroll dive: pack, dish, colony, cell
-tests/                headless checks, run with node --test
-docs/                 parameters and sources
-assets/               logo, poster, screenshots, demo video
+index.html                the page
+poster.html               the poster and the share card, rendered to assets/poster.png and assets/og.png
+css/style.css             design system and layout
+js/main.js                state, controls, playback, sharing
+js/model/params.js        every parameter, with its source
+js/model/pk.js            pharmacokinetics and the dose schedule
+js/model/engine.js        the simulation, the dose sweep and the validation suite
+js/model/spatial.js       the gradient plate, a 42 x 20 spatial model on the same parameters
+js/ui/chart.js            canvas charts, hand drawn
+js/ui/dish.js             the petri dish
+js/ui/dish2d.js           the flat plate
+js/ui/dish3d.js           the plate in perspective
+js/ui/dish3dStair.js      the stepped plate, one block per drug band
+js/ui/plate3d.js          plate geometry shared by the 3D plate views
+js/ui/colony3d.js         a colony as a surface you can turn
+js/ui/scene3d.js          the perspective renderer with orbit controls
+js/ui/wave.js             the 3D resistance surface
+js/dive.js                the scroll dive: pack, dish, colony, cell
+tests/                    headless checks, run with node --test
+docs/                     parameters and sources
+tools/gen-parameters.mjs  regenerates docs/parameters.md from the parameter set
+tools/ensemble.mjs        twenty seed runs of one regimen, with and without a plasmid
+assets/                   logo, poster, share card, screenshots
+package.json              name, test and serve scripts, nothing to install
 ```
 
-The 3D views are rendered with about 200 lines of canvas code: a perspective camera, painter's
-algorithm depth sorting and per face fog. No 3D library, so the whole site stays dependency
-free and works offline.
+The 3D work is a shared renderer plus four views. `js/ui/scene3d.js` is 305 lines: a
+perspective camera, painter's algorithm depth sorting and per face fog. The plate, the stepped
+plate, the colony and the wave add about 1,000 lines on top of it. No 3D library, so the whole
+site stays dependency free and works offline.
 
 ## Limitations
 
