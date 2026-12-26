@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
+<link rel="canonical" href="https://garvitbhardwaj.dev/breakpoint/" />
+<meta name="referrer" content="strict-origin-when-cross-origin" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Breakpoint: an antibiotic resistance evolution lab</title>
 <meta name="description" content="Design an antibiotic course and watch a bacterial population evolve resistance in real time. A pharmacokinetic-pharmacodynamic model of in-host evolution, with every parameter cited." />
@@ -97,7 +99,7 @@
           <canvas id="heroPlate" height="260" aria-label="The gradient plate this course produces, in three dimensions"></canvas>
           <p class="hero-plate-cap">The plate this course makes. Drag it.</p>
         </div>
-        <svg id="pack" viewBox="0 0 560 420" role="img" aria-label="A blister pack of fifteen antibiotic capsules"></svg>
+        <svg id="pack" viewBox="0 0 560 420" role="group" aria-label="A blister pack of fifteen antibiotic capsules"></svg>
         <div class="pack-readout">
           <span class="pack-count" id="packCount">15 of 15 left</span>
           <span class="pack-derived" id="packDerived">5 days · 100% adherence</span>
@@ -120,7 +122,7 @@
       <canvas id="colonyCanvas" height="760" role="img" aria-label="Three-dimensional plate with colonies, colour-coded by resistance"></canvas>
       <div class="dive-caption">
         <p><strong>A colony is a clone.</strong></p>
-        <p>Every cell in that dome came from one cell that landed there and divided. A thousand cells deep, one genotype, all of it equally exposed to the drug. This is the unit the antibiotic has to beat.</p>
+        <p>Every cell in that dome came from one cell that landed there and divided. A thousand cells deep, one genotype. The cells on the surface see the drug. The ones in the middle barely do, which is why a colony survives a dose that would kill the same cells in broth. This is the unit the antibiotic has to beat.</p>
         <p class="dive-hint">drag to orbit</p>
       </div>
     </div>
@@ -130,7 +132,7 @@
       <canvas id="cellCanvas" width="900" height="640" role="img" aria-label="A cut-away through the membrane of a single bacterium in three dimensions: the drug arriving from outside, the bilayer, an efflux pump crossing it, and the drug's target inside. Drag to orbit."></canvas>
       <div class="dive-caption cell-caption">
         <p><strong>One cell, and the four things that decide whether the drug works.</strong></p>
-        <p>The drug arrives from outside. It has to cross the bilayer, it can be thrown back out by the pump, and it has to reach a target inside. At four times the wild-type MIC this cell is still here because the pump wins the race.</p>
+        <p>One of the three mechanisms, drawn: the pump. The drug arrives from outside, crosses the bilayer and has to reach a target inside, and the pump throws it back out before it gets there. For amoxicillin the enzyme matters more than the pump: a beta-lactamase destroys the drug in the space around the cell, which this drawing does not show.</p>
         <p class="dive-hint">drag to orbit the cell</p>
       </div>
     </div>
@@ -359,7 +361,7 @@
           <header class="panel-head">
             <div>
               <h3>Treatment landscape</h3>
-              <p>Every dose and interval, each a full 14-day run. Colour is the end state only.</p>
+              <p>Every dose and interval, each a full 14-day run <strong>with every dose taken</strong>, which is what the map answers: what a properly taken course would do. The run above uses the pack you pressed. Colour is the end state only.</p>
             </div>
           </header>
           <div class="canvas-wrap landscape-wrap">
@@ -489,15 +491,17 @@
       <text x="420" y="170" class="svg-label" text-anchor="middle">majority held down,</text>
       <text x="420" y="186" class="svg-label" text-anchor="middle">mutants keep growing</text>
       <text x="200" y="150" class="svg-label" text-anchor="middle">below MIC</text>
-      <text x="200" y="168" class="svg-label" text-anchor="middle">no selection, no cure</text>
+      <text x="200" y="168" class="svg-label" text-anchor="middle">weak but not zero selection</text>
       <text x="680" y="150" class="svg-label" text-anchor="middle">above MPC</text>
       <text x="680" y="168" class="svg-label" text-anchor="middle">mutants cannot amplify</text>
       <text x="465" y="308" class="svg-label" text-anchor="middle">drug concentration →</text>
       <text x="30" y="160" class="svg-label" text-anchor="middle" transform="rotate(-90 30 160)">fraction surviving</text>
     </svg>
     <figcaption>
-      The mutant selection window. The model does not assume this shape; it emerges from
-      the same Hill dose-response applied to each genotype's own MIC.
+      The mutant selection window. The window emerges from the same Hill dose-response
+      applied to each genotype's own MIC. The MPC line itself is drawn at eight times the
+      MIC and is not a term in the equations; eight is a fluoroquinolone figure applied
+      across all three drugs.
     </figcaption>
   </figure>
 </section>
@@ -554,7 +558,7 @@
         <li><strong>AUC₂₄/MIC</strong> — the exposure index that predicts fluoroquinolone killing (target ≈ 125).</li>
         <li><strong>%T&gt;MIC</strong> — the time above MIC that predicts beta-lactam killing (target 50–70%).</li>
         <li><strong>C<sub>max</sub>/MIC</strong> — the peak index that predicts aminoglycoside killing (target ≈ 10).</li>
-        <li><strong>Peak resistant fraction</strong> — the share of actively growing cells with an eightfold or greater MIC increase.</li>
+        <li><strong>Peak resistant fraction</strong> — the share of actively growing cells with an eightfold or greater MIC increase. Eightfold is this model's stated definition of resistance, not a clinical breakpoint for any of the three drugs.</li>
       </ul>
     </div>
   </div>
