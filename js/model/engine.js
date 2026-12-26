@@ -202,7 +202,7 @@ export function simulate(cfg = {}) {
 
   // PK/PD indices for the primary drug.
   const mpc = drug.mic0 * drug.mpcRatio;
-  const pk = pkSummary(drug, schedule, doseMg, { mic: drug.mic0, mpc });
+  const pk = pkSummary(drug, schedule, doseMg, { mic: drug.mic0, mpc, courseH: durationD * 24 });
   const aucOverMic = pk.auc24 / drug.mic0;
   const aucOverMpc = pk.auc24 / mpc;
 
