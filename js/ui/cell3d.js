@@ -204,7 +204,22 @@ export function createCell3D(canvas, opts = {}) {
     const ACC = 'rgba(131,185,171,.85)';
     scene.label('outside the cell', [-1.35, 1.42, 0.0], OUT, '10px ui-monospace, Menlo, monospace', 'left');
     leader([PUMP.x + 0.26, 0.66, 0.0], [PUMP.x - 0.02, 0.52, 0.0]);
-    scene.label('efflux pump', [PUMP.x + 0.30, 0.62, 0.0], ACC, '10px ui-monospace, Menlo, monospace', 'left');
+    scene.label('efflux pump: drug out', [PUMP.x + 0.30, 0.62, 0.0], ACC, '10px ui-monospace, Menlo, monospace', 'left');
+    /* the barrel read as a cage with a drug sitting in it: an arrow leaving the mouth
+       says what the pump does, without touching the geometry */
+    const mouth = scene.project([PUMP.x, 0.92, 0.0]);
+    const out = scene.project([PUMP.x + 0.55, 1.18, 0.0]);
+    if (mouth && out) {
+      ctx.strokeStyle = 'rgba(131,185,171,.85)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(mouth.x, mouth.y); ctx.lineTo(out.x, out.y); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(out.x, out.y);
+      ctx.lineTo(out.x - 7, out.y + 5);
+      ctx.moveTo(out.x, out.y);
+      ctx.lineTo(out.x - 2, out.y + 9);
+      ctx.stroke();
+    }
     scene.label('the drug', [-0.95, 1.12, 0.42], 'rgba(79,158,203,.9)', '10px ui-monospace, Menlo, monospace', 'left');
     /* the words sit clear of the scene and a hairline points at the object, so a label
        can never be mistaken for a word floating near something else */
