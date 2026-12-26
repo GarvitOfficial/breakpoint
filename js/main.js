@@ -782,15 +782,22 @@ const TOUR = [
 
 let tourStep = -1;
 
-let tourSavedPack = null;
+let tourSaved = null;
 
 function showTour(i) {
   const bar = $('tour');
   if (!bar) return;
-  /* opening the tour used to rewrite the foil and throw away the reader's presses */
+  /* opening the tour used to rewrite the foil and throw away the reader's presses. The whole
+     regimen is snapshotted now, not just the pressed pattern: the tour's own presets change
+     the drug, the duration and the adherence too, and restoring only the pattern left the
+     reader with a two-day course at the end of it. */
   if (tourStep === -1 && dive) {
-    const r0 = dive.regimen();
-    tourSavedPack = r0 && Array.isArray(r0.taken) ? r0.taken.slice() : null;
+    tourSaved = {
+      drugKey: state.drugKey, doseMg: state.doseMg, intervalH: state.intervalH,
+      durationD: state.durationD, adherence: state.adherence, preset: state.preset,
+      comboKey: state.comboKey, inoculum: state.inoculum,
+      dosePattern: state.dosePattern ? state.dosePattern.slice() : null
+    };
   }
   tourStep = Math.max(0, Math.min(TOUR.length - 1, i));
   const step = TOUR[tourStep];
@@ -811,10 +818,13 @@ function endTour() {
   const bar = $('tour');
   if (bar) bar.hidden = true;
   tourStep = -1;
-  if (tourSavedPack && dive) {
-    state.dosePattern = tourSavedPack.slice();
-    dive.setTaken(tourSavedPack, Math.ceil(state.durationD * 24 / state.intervalH));
-    tourSavedPack = null;
+  if (tourSaved && dive) {
+    Object.assign(state, tourSaved);
+    state.dosePattern = tourSaved.dosePattern ? tourSaved.dosePattern.slice() : null;
+    tourSaved = null;
+    dive.setRegimen(state.durationD, state.adherence);
+    syncPresetActive();
+    syncControls();
     computeAndRender(true);
   }
 }
