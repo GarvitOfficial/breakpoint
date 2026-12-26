@@ -78,7 +78,7 @@ export const SOURCES = {
     journal: 'Science 305:1622-1625',
     year: 2004,
     url: 'https://www.science.org/doi/10.1126/science.1099390',
-    note: 'A small dormant fraction of a population survives bactericidal drug without being genetically resistant, then regrows.'
+    note: 'A small dormant fraction of a population survives bactericidal drug without being genetically resistant, then regrows. The 1% used here is a model assumption inside the range that paper reports, not a value measured from it.'
   },
   andersson2014: {
     id: 'andersson2014',
@@ -196,8 +196,8 @@ export const MECHANISMS = [
     fitnessCost: 0.02,
     costSource: 'melnyk2015',
     mutationRate: 1e-8,
-    mutationSource: 'drake1998',
-    mutationNote: 'Per cell division; a single point mutation in a locus of roughly 1 kb.'
+    mutationSource: 'assumption',
+    mutationNote: 'Per cell division. This is a model assumption, not a value taken from a paper: Drake measured about 5.4e-10 per base pair per generation, which is 5.4e-7 for a 1 kb target, fifty times higher than the rate used here. The lower value is chosen so that resistance emerges over a course rather than within hours, and the results are most sensitive to it of any number in the model.'
   },
   {
     key: 'm2',
@@ -253,6 +253,7 @@ export const DRUGS = {
     halfLifeH: 4.0,
     kaPerH: 1.6,
     freeFraction: 0.7,
+    freeFractionNote: 'About 20-30% bound in serum; 0.7 free is the mid value, from the same clearance review the docs cite.',
     proteinBindingSource: 'ciproCl',
     pkSource: 'ciproPk',
     labelSource: 'ciproLabel',
@@ -282,8 +283,8 @@ export const DRUGS = {
     intervalH: 8,
     intervalOptions: [6, 8, 12],
     durationD: 7,
-    bioavailability: 0.8,
-    vdL: 33,
+    bioavailability: 0.9, // the biowaiver monograph reports 89-97% for amoxicillin
+    vdL: 33, // fitted apparent volume, set so a 500 mg oral dose reproduces the reported Cmax
     halfLifeH: 1.3,
     kaPerH: 2.0,
     freeFraction: 0.82,
@@ -294,10 +295,12 @@ export const DRUGS = {
     micRange: [1, 4],
     ec50Ratio: 1.0,
     hill: 1.0,
-    /* Calibrated, not measured: beta-lactams at 4-8x MIC kill at roughly 2 log10/h in
-       vitro, and a standard 5-day oral course cures a susceptible infection. At 1.2/h
-       the kill rate only matched growth and no course ever cleared, which is wrong
-       clinically. Set against both anchors. */
+    /* Calibrated, not measured: in vitro at 4-8x MIC a beta-lactam kills at roughly
+       2 log10/h, which is far faster than any plausible in-host net decline. 2.2/h
+       against a 0.6/h growth rate gives a net 1.6/h, about 0.7 log10/h of killing in
+       the model, and a standard 5-day oral course cures a susceptible infection. At
+       1.2/h the kill rate only matched growth and no course ever cleared. Set against
+       both anchors, and stated as an assumption because it is one. */
     kmax: 2.2,
     mpcRatio: 8,
     mpcSource: 'drlica2001',
@@ -322,7 +325,7 @@ export const DRUGS = {
     bioavailability: 1.0,
     vdL: 17.4,
     halfLifeH: 3.0,
-    kaPerH: 4.0,
+    kaPerH: 0, // intravenous: there is no absorption phase, and ka is never used for this drug
     freeFraction: 0.9,
     pkSource: 'gentPk',
     labelSource: 'gentLabel',
@@ -346,7 +349,7 @@ export const HOST = {
   /** Maximum specific growth rate at the infection site. In vitro E. coli doubles
    *  in ~20-30 min; growth inside a host is slower. 0.6/h means a 70 min doubling. */
   growthRatePerH: 0.6,
-  growthSource: { kind: 'assumption', note: 'In-host growth is slower than broth culture; 1.0/h is a middle value used across the scenarios.' },
+  growthSource: { kind: 'assumption', note: 'In-host growth is slower than broth culture. 0.6/h is the value used across every scenario, a 70-minute doubling.' },
   /** Carrying capacity of the simulated infection site, CFU/mL. */
   carryingCapacity: 1e10,
   carryingCapacityNote: 'A dense abscess or bladder infection reaches 1e8-1e10 CFU/mL.',

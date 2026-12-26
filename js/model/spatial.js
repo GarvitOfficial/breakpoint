@@ -89,7 +89,9 @@ export function simulatePlate(cfg = {}) {
   const inocPerCell = HOST.inoculum / CELLS;
 
   const Ns = new Float64Array(CELLS * GENO);
-  const Ds = new Float64Array(CELLS);
+  /* dormant cells are tracked per genotype, not per site: a resistant persister that
+     wakes as a susceptible cell would silently undo resistance in the plate */
+  const Ds = new Float64Array(CELLS * GENO);
 
   // seed the low-drug end only
   for (let y = 0; y < ROWS; y++) {
@@ -134,8 +136,8 @@ export function simulatePlate(cfg = {}) {
       for (let x = 0; x < COLS; x++) {
         const c = y * COLS + x;
         const base = c * GENO;
-        let total = Ds[c];
-        for (let g = 0; g < GENO; g++) total += Ns[base + g];
+        let total = 0;
+        for (let g = 0; g < GENO; g++) total += Ns[base + g] + Ds[base + g];
         if (radial && !inside[c]) continue;
         const crowding = Math.max(0, 1 - total / K_CELL);
         const conc = concAt(c, x);
@@ -161,7 +163,7 @@ export function simulatePlate(cfg = {}) {
           }
           const switchFlow = HOST.persisterFraction * growth;
           dN[base + g] -= switchFlow * DT;
-          Ds[c] += switchFlow * DT;
+          Ds[base + g] += switchFlow * DT;
         }
 
         // conjugation to the four neighbours
@@ -179,6 +181,10 @@ export function simulatePlate(cfg = {}) {
             const nbase = nb * GENO;
             for (let g = 0; g < GENO; g++) {
               if (g & 4) continue;
+              /* donors and recipients are densities per mL, and conjugationRate is in
+                 mL per cell per hour, so the product is already a density rate: no site
+                 volume is needed here. At realistic densities this term is small, and it
+                 only runs at all when a plasmid-bearing genotype is seeded. */
               const flow = HOST.conjugationRate * donors * Ns[nbase + g] * DT;
               if (flow <= 0) continue;
               dN[nbase + g] -= flow;
@@ -202,10 +208,11 @@ export function simulatePlate(cfg = {}) {
           }
         }
 
-        if (Ds[c] > 0) {
-          const wake = Ds[c] * HOST.resuscitationPerH * DT;
-          Ds[c] -= wake;
-          dN[base] += wake;
+        for (let g = 0; g < GENO; g++) {
+          if (Ds[base + g] <= 0) continue;
+          const wake = Ds[base + g] * HOST.resuscitationPerH * DT;
+          Ds[base + g] -= wake;
+          dN[base + g] += wake;
         }
       }
     }
@@ -238,11 +245,13 @@ function snapshot(Ns, Ds, concOf, zoneOf, mic, mic0) {
       if (fold >= 8) res += v;
       weighted += v * fold;
     }
-    density[c] = total + Ds[c];
+    let dTot = 0;
+    for (let g = 0; g < 8; g++) dTot += Ds[base + g];
+    density[c] = total + dTot;
     resistant[c] = total > 0 ? res / total : 0;
     dominant[c] = best;
     meanFold[c] = total > 0 ? weighted / total : 1;
-    dormant[c] = (total + Ds[c]) > 0 ? Ds[c] / (total + Ds[c]) : 0;
+    dormant[c] = (total + dTot) > 0 ? dTot / (total + dTot) : 0;
   }
   return { density, resistant, dominant, meanFold, dormant, conc: concOf, zone: zoneOf };
 }
@@ -268,7 +277,9 @@ function snapshotRadial(Ns, Ds, cellConc, cellZone, inside, mic, mic0) {
       if (fold >= 8) res += v;
       weighted += v * fold;
     }
-    density[c] = total + Ds[c];
+    let dTot = 0;
+    for (let g = 0; g < 8; g++) dTot += Ds[base + g];
+    density[c] = total + dTot;
     resistant[c] = total > 0 ? res / total : 0;
     dominant[c] = best;
     meanFold[c] = total > 0 ? weighted / total : 1;

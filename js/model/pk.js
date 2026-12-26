@@ -11,7 +11,8 @@ export function eliminationRate(halfLifeH) {
 }
 
 /**
- * Free (unbound) plasma concentration at time t for a dosing history.
+ * Free (unbound) plasma concentration at time t for a dosing history: the summed
+ * contribution of every dose given so far, multiplied by the free fraction at the end.
  * @param {object} drug  drug parameter block from params.js
  * @param {number[]} doseTimesH  times of each administered dose, hours
  * @param {number} doseMg
@@ -29,7 +30,9 @@ export function concentrationAt(drug, doseTimesH, doseMg, t) {
     if (drug.route === 'iv') {
       total += scale * Math.exp(-ke * dt);
     } else {
-      // Bateman: absorption minus elimination, normalised so the area is 1.
+      /* Bateman: absorption minus elimination. Its integral from zero to infinity is
+         F*D/CL, not 1 - the curve is scaled by the dose and the volume, and the area
+         follows from the elimination rate, so nothing here is normalised to unit area. */
       total += (scale * ka) / (ka - ke) * (Math.exp(-ke * dt) - Math.exp(-ka * dt));
     }
   }

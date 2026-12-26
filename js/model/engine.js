@@ -287,12 +287,14 @@ export function clamp(v, lo, hi) {
  */
 export function micDistribution(result, sampleIndex) {
   const { series, fold } = result;
-  const bins = [];
-  for (let e = -5; e <= 10; e++) bins.push({ log2: e, weight: 0 });
+  /* one bin per MIC fold the genotype set can actually reach, not a fixed ladder with
+     seven bins that no cell can ever occupy */
+  const folds = Array.from(new Set(Array.from(fold, (f) => Math.round(f * 1000) / 1000))).sort((a, b) => a - b);
+  const bins = folds.map((f) => ({ fold: f, log2: Math.log2(f), weight: 0 }));
   for (let i = 0; i < N_GENO; i++) {
     const frac = series.genotypes[i][sampleIndex] || 0;
-    const log2fold = Math.log2(fold[i]);
-    const idx = bins.findIndex((b) => Math.abs(b.log2 - log2fold) < 0.5);
+    const key = Math.round(fold[i] * 1000) / 1000;
+    const idx = bins.findIndex((b) => b.fold === key);
     if (idx >= 0) bins[idx].weight += frac;
   }
   return bins;
@@ -322,6 +324,7 @@ export const VALIDATION = [
   {
     id: 'untreated',
     title: 'No drug',
+    stateLabel: 'Grew to the carrying capacity',
     why: 'A control: without drug the population grows to the carrying capacity and stays wild type.',
     cfg: { drugKey: 'ciprofloxacin', doseMg: 0, intervalH: 12, durationD: 0, horizonDays: 5 },
     check: (r) => r.metrics.finalTotal > 1e9 && r.metrics.finalResistantFraction < 0.01
@@ -329,23 +332,25 @@ export const VALIDATION = [
   {
     id: 'above-mpc',
     title: 'Concentration held above the MPC',
-    why: 'When the peak stays above the mutant prevention concentration, first-step mutants cannot amplify.',
-    cfg: { drugKey: 'ciprofloxacin', doseMg: 2000, intervalH: 8, durationD: 7, horizonDays: 10 },
+    why: 'The run starts with a resistant minority already present, so the row tests suppression rather than the absence of mutants: with the peak hundreds of times above the mutant prevention concentration, those cells never amplify and the population clears.',
+    cfg: { drugKey: 'ciprofloxacin', doseMg: 2000, intervalH: 8, durationD: 7, horizonDays: 10, plasmidSeed: 1e-6 },
     check: (r) => r.endState.key === 'cleared' && r.metrics.peakResistantFraction < 0.05
   },
   {
     id: 'sub-mic',
     title: 'Sub-therapeutic dose',
-    why: 'Low concentrations select pre-existing mutants; this is the effect reported at 1/100 of the MIC.',
+    why: 'Forty milligrams once a day peaks at about seven times the wild-type MIC and falls back to almost nothing before the next dose. That sawtooth kills the susceptible majority and leaves the resistant minority, and it never reaches the mutant prevention concentration.',
     cfg: { drugKey: 'ciprofloxacin', doseMg: 40, intervalH: 24, durationD: 7, horizonDays: 10 },
     check: (r) => r.metrics.finalResistantFraction > 0.5
   },
   {
     id: 'stopped-early',
     title: 'Standard dose, stopped after two days',
-    why: 'Persisters survive a short course and re-seed the infection once the drug is gone.',
+    why: 'The course stops while the population is still held down. The comparison is the same course read at the moment it stops: from there the population regrows to the carrying capacity once the drug is gone, which is what a stopped course leaves behind.',
     cfg: { drugKey: 'ciprofloxacin', doseMg: 500, intervalH: 12, durationD: 2, horizonDays: 10 },
-    check: (r) => r.metrics.relapseH !== null || r.metrics.finalTotal > 1e5
+    compare: { drugKey: 'ciprofloxacin', doseMg: 500, intervalH: 12, durationD: 2, horizonDays: 2 },
+    comparisonNote: 'when the course stopped',
+    check: (r, c) => r.metrics.finalTotal > c.metrics.finalTotal * 10 && r.metrics.finalTotal > 1e8
   },
   {
     id: 'combination',
@@ -353,6 +358,7 @@ export const VALIDATION = [
     why: 'At 100 mg once daily ciprofloxacin alone selects a resistant population from the one resistant cell per million already present; adding gentamicin clears the infection instead, because a cell now needs two independent resistance mechanisms.',
     cfg: { drugKey: 'ciprofloxacin', doseMg: 100, intervalH: 24, durationD: 7, comboKey: 'gentamicin', horizonDays: 10, plasmidSeed: 1e-6 },
     compare: { drugKey: 'ciprofloxacin', doseMg: 100, intervalH: 24, durationD: 7, horizonDays: 10, plasmidSeed: 1e-6 },
+    comparisonNote: 'ciprofloxacin alone',
     check: (r, c) => r.endState.key === 'cleared' && c.metrics.finalResistantFraction > 0.5
   }
 ];
@@ -367,10 +373,13 @@ export function runValidation() {
       why: v.why,
       passed: !!v.check(r, comparison),
       observed: {
-        endState: r.endState.label,
+        /* a no-drug control is not a failed treatment, so a row can name its own outcome */
+        endState: v.stateLabel || r.endState.label,
         finalTotal: r.metrics.finalTotal,
         peakResistant: r.metrics.peakResistantFraction,
         peakResistantComparison: comparison ? comparison.metrics.peakResistantFraction : null,
+        finalTotalComparison: comparison ? comparison.metrics.finalTotal : null,
+        comparisonNote: v.comparisonNote || null,
         relapseH: r.metrics.relapseH
       }
     };
