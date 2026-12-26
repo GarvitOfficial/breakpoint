@@ -82,7 +82,7 @@ export function createDive(opts = {}) {
       const { x, y } = blisterPos(i);
       const isTaken = taken[i];
       parts.push(`<g class="blister ${isTaken ? 'is-taken' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="${DAY_NAMES[Math.floor(i / COLS)]} ${DOSE_NAMES[i % COLS]} ${isTaken ? 'taken' : 'still in the pack'}">
-        <rect class="blister-hit" x="${x - DX / 2}" y="${y - DY / 2}" width="${DX}" height="${DY}" fill="transparent" stroke="none"/>
+        <rect class="blister-hit" x="${x - DX / 2}" y="${y - DY / 2}" width="${DX}" height="${DY - 1}" fill="transparent" stroke="none"/>
         <circle cx="${x}" cy="${y}" r="30" fill="url(#dome2)" stroke="#cbc6ba" stroke-width="1.4"/>
         ${isTaken
           ? `<circle cx="${x}" cy="${y}" r="20" fill="url(#hole)"/>
@@ -104,8 +104,12 @@ export function createDive(opts = {}) {
          pointer, and the press rebuilds the pack, so four fast clicks used to land as two
          doses. pointerdown fires before the rebuild, once per press. */
       svg.addEventListener('pointerdown', (e) => {
-        let el = e.target.closest && e.target.closest('.blister');
-        if (!el) {
+        /* always by nearest centre, never by whichever element the point landed on: the
+           domes are 35 px tall on a 29 px row pitch, so the row below's dome sits over the
+           top of the row above's cell, and hit-testing by element made the tolerance
+           extend downward but not upward. Nearest centre is symmetric by construction. */
+        let el = null;
+        {
           /* A press that falls between two blisters resolves to the nearest centre rather
              than to nothing. On a 23 px row pitch the drawn target is 23 px tall and a
              44 px rect would overlap its neighbours, which is what makes the wrong pill
@@ -119,7 +123,7 @@ export function createDive(opts = {}) {
             const d = Math.hypot(e.clientX - (b.left + b.width / 2), e.clientY - (b.top + b.height / 2));
             if (d < bestD) { bestD = d; best = g; }
           }
-          if (!best || bestD > 22) return;
+          if (!best || bestD > 26) return;
           el = best;
         }
         e.preventDefault();
