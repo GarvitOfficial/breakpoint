@@ -244,37 +244,42 @@ export function createCell3D(canvas, opts = {}) {
       }
     }
 
-    /* labels, in the register of the rest of the page: small, monospace, quiet */
+    /* labels, in the register of the rest of the page: small, monospace, quiet. On a phone
+       column they ran off the frame and printed over each other, so below 600 CSS px the
+       figure is drawn unlabelled and the caption under it carries the words. */
+    const wide = (canvas.clientWidth || 0) >= 600;
     const OUT = 'rgba(246,243,234,.88)';
     const ACC = 'rgba(150,205,190,.95)';
     const F = '12px ui-monospace, Menlo, monospace';
-    scene.label('outside the cell', [-1.55, 1.52, 0.0], OUT, F, 'left');
-    leader([-1.10, OUTER + 0.10, 0.0], [-1.10, OUTER, 0.0]);
-    scene.label('outer membrane, porins', [-1.95, OUTER + 0.34, 0.0], OUT, F, 'left');
-    leader([ENZYME.x - 0.02, 0.72, ENZYME.z], [ENZYME.x, 0.58, ENZYME.z]);
-    scene.label('beta-lactamase cuts the drug', [ENZYME.x + 0.10, 0.96, ENZYME.z], 'rgba(224,168,140,.95)', F, 'right');
-    leader([PUMP.x + 0.26, 0.66, 0.0], [PUMP.x - 0.02, 0.52, 0.0]);
-    scene.label('efflux pump: drug out', [PUMP.x + 0.30, 0.62, 0.0], ACC, F, 'left');
-    /* the barrel read as a cage with a drug sitting in it: an arrow leaving the mouth
-       says what the pump does, without touching the geometry */
-    const mouth = scene.project([PUMP.x, 0.92, 0.0]);
-    const out = scene.project([PUMP.x + 0.55, 1.18, 0.0]);
-    if (mouth && out) {
-      ctx.strokeStyle = 'rgba(131,185,171,.85)';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(mouth.x, mouth.y); ctx.lineTo(out.x, out.y); ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(out.x, out.y);
-      ctx.lineTo(out.x - 7, out.y + 5);
-      ctx.moveTo(out.x, out.y);
-      ctx.lineTo(out.x - 2, out.y + 9);
-      ctx.stroke();
+    if (wide) {
+      scene.label('outside the cell', [-1.55, 1.52, 0.0], OUT, F, 'left');
+      leader([-1.10, OUTER + 0.10, 0.0], [-1.10, OUTER, 0.0]);
+      scene.label('outer membrane, porins', [-1.95, OUTER + 0.34, 0.0], OUT, F, 'left');
+      leader([ENZYME.x - 0.02, 0.72, ENZYME.z], [ENZYME.x, 0.58, ENZYME.z]);
+      scene.label('beta-lactamase cuts the drug', [ENZYME.x + 0.10, 0.96, ENZYME.z], 'rgba(224,168,140,.95)', F, 'right');
+      leader([PUMP.x + 0.26, 0.66, 0.0], [PUMP.x - 0.02, 0.52, 0.0]);
+      scene.label('efflux pump: drug out', [PUMP.x + 0.30, 0.62, 0.0], ACC, F, 'left');
+      /* the barrel read as a cage with a drug sitting in it: an arrow leaving the mouth
+         says what the pump does, without touching the geometry */
+      const mouth = scene.project([PUMP.x, 0.92, 0.0]);
+      const out = scene.project([PUMP.x + 0.55, 1.18, 0.0]);
+      if (mouth && out) {
+        ctx.strokeStyle = 'rgba(131,185,171,.85)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(mouth.x, mouth.y); ctx.lineTo(out.x, out.y); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(out.x, out.y);
+        ctx.lineTo(out.x - 7, out.y + 5);
+        ctx.moveTo(out.x, out.y);
+        ctx.lineTo(out.x - 2, out.y + 9);
+        ctx.stroke();
+      }
+      scene.label('the drug', [-1.95, 1.30, 0.42], 'rgba(120,190,230,.95)', F, 'left');
+      /* the words sit clear of the scene and a hairline points at the object, so a label
+         can never be mistaken for a word floating near something else */
+      leader([-1.62, -0.72, 0.30], [-0.84, 0.02, 0.20]);
+      scene.label('PBP target, in the membrane', [-1.66, -0.78, 0.30], ACC, F, 'left');
     }
-    scene.label('the drug', [-1.95, 1.30, 0.42], 'rgba(120,190,230,.95)', F, 'left');
-    /* the words sit clear of the scene and a hairline points at the object, so a label
-       can never be mistaken for a word floating near something else */
-    leader([-1.62, -0.72, 0.30], [-0.84, 0.02, 0.20]);
-    scene.label('PBP target, in the membrane', [-1.66, -0.78, 0.30], ACC, F, 'left');
   }
 
   function leader(from, to) {
