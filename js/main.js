@@ -520,12 +520,17 @@ function updateWaveNote() {
   if (!note || !result) return;
   const m = result.metrics;
   const shift = result.series.micShift[result.series.micShift.length - 1];
+  const preset = PRESETS.find((p) => p.id === state.preset);
+  const label = preset ? preset.label.toLowerCase() : 'this course';
+  /* name the run, and say what its shape means: under a course that clears, the ridge
+     is supposed to stay put, and a reader who is told that reads a flat surface as the
+     result rather than as a broken chart */
   if (m.peakResistantFraction > 0.1) {
-    note.textContent = `In this run the ridge moves from 1× to ${shift.toFixed(0)}× the wild-type MIC and stays there: ${(m.finalResistantFraction * 100).toFixed(0)}% of the population ends resistant.`;
+    note.textContent = `Showing ${label}: the ridge walks from 1× to ${shift.toFixed(0)}× the wild-type MIC and stays there, and ${(m.finalResistantFraction * 100).toFixed(0)}% of the population ends resistant.`;
   } else if (result.endState.key === 'cleared') {
-    note.textContent = `In this run the ridge never moves. Mean MIC stays at ${shift.toFixed(1)}× and the surface decays to nothing by day ${(m.daysToClearance ?? 0).toFixed(1)}.`;
+    note.textContent = `Showing ${label}: the ridge is meant to stay put here. Mean MIC holds at ${shift.toFixed(1)}× and the whole surface decays to nothing by day ${(m.daysToClearance ?? 0).toFixed(1)}. Change the course and it moves.`;
   } else {
-    note.textContent = `The ridge drifts to ${shift.toFixed(1)}× and the population holds at ${m.finalTotal.toExponential(1)} CFU/mL.`;
+    note.textContent = `Showing ${label}: the ridge drifts to ${shift.toFixed(1)}× and the population holds at ${m.finalTotal.toExponential(1)} CFU/mL.`;
   }
 }
 
@@ -1189,6 +1194,14 @@ function wire() {
   });
   $('shareBtn').addEventListener('click', shareRun);
   $('waveReset').addEventListener('click', () => wave && wave.resetView());
+  /* the surface only shows a travelling ridge under a course that selects for one;
+     this puts the reader on such a course in one click instead of asking them to find it */
+  const waveMove = $('waveMove');
+  if (waveMove) waveMove.addEventListener('click', () => {
+    const p = PRESETS.find((x) => x.id === 'plasmid');
+    if (p) applyPreset(p);
+    updateWaveNote();
+  });
   $('dishReplay').addEventListener('click', () => dish3d && dish3d.replay());
   $('dishHeight').addEventListener('click', () => {
     if (!dish3d) return;
@@ -1356,8 +1369,10 @@ function init() {
     /* then let it grow: a colony that appears and never moves reads as a bug */
     setTimeout(() => { if (dish3d) dish3d.replay(); }, 260);
   });
-  diveDish = createDish3DStair($('diveDish'));
-  if ($('colonyCanvas')) createColony3D($('colonyCanvas'));
+  diveDish = createDish3DStair($('diveDish'), {
+    dark: true, bgTop: '#0a0f14', bgBot: '#0a0f14', fogColor: [10, 15, 20], floorGrid: false, pool: false
+  });
+  if ($('colonyCanvas')) createColony3D($('colonyCanvas'), { dark: true });
   diveSim = simulatePlate({ drugKey: state.drugKey, seed: state.seed });
   diveDish.setSim(diveSim);
   dive = createDive({
