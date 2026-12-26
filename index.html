@@ -127,80 +127,12 @@
 
     <!-- level 2: the cell -->
     <div class="dive-stage stage-cell" data-stage="3" data-label="One bacterium" data-unit="1 µm">
-      <svg viewBox="0 0 900 640" role="img" aria-label="Cross section through the membrane of a single bacterium: an efflux pump embedded in the bilayer, amoxicillin outside, and a penicillin-binding protein cross-linking the cell wall">
-        <defs>
-          <linearGradient id="cyto" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#e7f1ec"/><stop offset="1" stop-color="#d2e4dc"/>
-          </linearGradient>
-          <linearGradient id="exo" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#faf8f2"/><stop offset="1" stop-color="#f2efe6"/>
-          </linearGradient>
-          <linearGradient id="pumpg" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#d9a441"/><stop offset="1" stop-color="#b06c14"/>
-          </linearGradient>
-          <g id="lipid">
-            <path d="M-3.4 7 L-6.2 25 M3.4 7 L6.2 25" stroke="#a9c3ba" stroke-width="2.4" stroke-linecap="round"/>
-            <circle r="8" fill="#cfe3da" stroke="#2f7e72" stroke-width="2.2"/>
-          </g>
-          <g id="drug">
-            <path d="M0 -9 L8 -4.5 L8 4.5 L0 9 L-8 4.5 L-8 -4.5 Z" fill="#1d6fa5" opacity=".9"/>
-            <circle cx="0" cy="0" r="2.6" fill="#eaf3ef"/>
-            <circle cx="8" cy="-4.5" r="2.2" fill="#4f9ecb"/>
-            <circle cx="-8" cy="4.5" r="2.2" fill="#4f9ecb"/>
-          </g>
-          <marker id="arrowUp" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-            <path d="M0 1 L9 5 L0 9 Z" fill="#1d6fa5"/>
-          </marker>
-        </defs>
-
-        <!-- outside and inside -->
-        <rect x="0" y="0" width="900" height="362" fill="url(#exo)"/>
-        <rect x="0" y="362" width="900" height="278" fill="url(#cyto)"/>
-        <line x1="0" y1="362" x2="900" y2="362" stroke="#e2ddd0" stroke-width="1"/>
-
-        <!-- membrane bilayer -->
-        <g><use href="#lipid" x="44" y="332"/><use href="#lipid" x="68" y="332"/><use href="#lipid" x="92" y="332"/><use href="#lipid" x="116" y="332"/><use href="#lipid" x="140" y="332"/><use href="#lipid" x="164" y="332"/><use href="#lipid" x="188" y="332"/><use href="#lipid" x="212" y="332"/><use href="#lipid" x="236" y="332"/><use href="#lipid" x="260" y="332"/><use href="#lipid" x="284" y="332"/><use href="#lipid" x="308" y="332"/><use href="#lipid" x="332" y="332"/><use href="#lipid" x="356" y="332"/><use href="#lipid" x="380" y="332"/><use href="#lipid" x="404" y="332"/><use href="#lipid" x="428" y="332"/><use href="#lipid" x="452" y="332"/><use href="#lipid" x="476" y="332"/><use href="#lipid" x="500" y="332"/><use href="#lipid" x="524" y="332"/><use href="#lipid" x="716" y="332"/><use href="#lipid" x="740" y="332"/><use href="#lipid" x="764" y="332"/><use href="#lipid" x="788" y="332"/><use href="#lipid" x="812" y="332"/><use href="#lipid" x="836" y="332"/><use href="#lipid" x="860" y="332"/></g>
-        <g><use href="#lipid" x="44" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="68" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="92" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="116" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="140" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="164" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="188" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="212" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="236" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="260" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="284" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="308" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="332" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="356" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="380" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="404" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="428" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="452" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="476" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="500" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="524" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="716" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="740" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="764" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="788" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="812" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="836" y="392" transform="translate(0 724) scale(1 -1)"/><use href="#lipid" x="860" y="392" transform="translate(0 724) scale(1 -1)"/></g>
-
-        <!-- the pump: three lobes crossing the bilayer, a channel up the middle -->
-        <g>
-          <path d="M564 430 L564 300 Q560 268 590 258 L618 250 L618 430 Z" fill="url(#pumpg)" opacity=".95"/>
-          <path d="M696 430 L696 300 Q700 268 670 258 L642 250 L642 430 Z" fill="url(#pumpg)" opacity=".95"/>
-          <path d="M618 430 L618 250 L642 250 L642 430 Z" fill="#c98a2a" opacity=".35"/>
-          <path d="M630 424 L630 276" stroke="#fdf8ec" stroke-width="10" stroke-linecap="round" opacity=".85"/>
-          <path d="M630 402 L630 292" stroke="#1d6fa5" stroke-width="3.4" stroke-linecap="round" marker-end="url(#arrowUp)" opacity=".9"/>
-          <ellipse cx="630" cy="252" rx="46" ry="12" fill="#8a5c12" opacity=".25"/>
-          <text x="546" y="300" class="lbl-b" text-anchor="end" fill="#8a5c12">efflux pump</text>
-          <path d="M550 296 L570 286" stroke="#8a5c12" stroke-width="1.2" opacity=".7"/>
-          <text x="630" y="482" class="lbl" text-anchor="middle">a proton comes in, the drug goes out</text>
-        </g>
-
-        <!-- drug molecules outside, some being drawn into the vestibule -->
-        <g><use href="#drug" x="430" y="214" transform="rotate(-12 430 214)"/><use href="#drug" x="492" y="176" transform="rotate(18 492 176)"/><use href="#drug" x="556" y="150" transform="rotate(-6 556 150)"/><use href="#drug" x="610" y="196" transform="rotate(24 610 196)"/><use href="#drug" x="352" y="176" transform="rotate(8 352 176)"/><use href="#drug" x="700" y="168" transform="rotate(-20 700 168)"/><use href="#drug" x="764" y="214" transform="rotate(14 764 214)"/><use href="#drug" x="452" y="268" transform="rotate(-4 452 268)"/></g>
-        <path d="M600 214 Q622 240 626 258" stroke="#1d6fa5" stroke-width="2" fill="none" opacity=".45" stroke-dasharray="5 5"/>
-        <text x="742" y="126" class="lbl" text-anchor="middle">amoxicillin, outside the cell</text>
-
-        <!-- what the drug would otherwise hit: gyrase clamped on DNA -->
-        <g transform="translate(320 528)">
-          <path d="M-150 -14 C-110 -46 -60 18 -20 -14 C20 -46 60 18 100 -14" stroke="#7c9fb5" stroke-width="5" fill="none" opacity=".9"/>
-          <path d="M-150 16 C-110 -16 -60 48 -20 16 C20 -16 60 48 100 16" stroke="#7c9fb5" stroke-width="5" fill="none" opacity=".9"/>
-          <circle cx="-34" cy="0" r="26" fill="#2f7e72" opacity=".92"/>
-          <circle cx="-34" cy="0" r="12" fill="#e7f1ec"/>
-          <circle cx="34" cy="0" r="26" fill="#2f7e72" opacity=".92"/>
-          <circle cx="34" cy="0" r="12" fill="#e7f1ec"/>
-          <use href="#drug" x="34" y="-46"/>
-          <text x="0" y="-96" class="lbl-b" text-anchor="middle">drug target</text>
-          <text x="0" y="-74" class="lbl" text-anchor="middle">penicillin-binding protein, cross-linking the wall</text>
-        </g>
-
-        <!-- membrane callout -->
-        <path d="M74 392 L58 486 L126 486" stroke="#8a8676" stroke-width="1.2" fill="none" opacity=".7"/>
-        <text x="52" y="508" class="lbl" text-anchor="start">membrane bilayer</text>
-
-        <text x="450" y="576" class="lbl-b" text-anchor="middle" font-size="15">MIC ×4 the wild type</text>
-        <text x="450" y="598" class="lbl" text-anchor="middle">this is why it is still here</text>
-        <text x="450" y="626" class="lbl" text-anchor="middle">One cell from the edge of the colony. It pumps the drug back out faster than it comes in.</text>
-      </svg>
+      <canvas id="cellCanvas" width="900" height="640" role="img" aria-label="A cut-away through the membrane of a single bacterium in three dimensions: the drug arriving from outside, the bilayer, an efflux pump crossing it, and the drug's target inside. Drag to orbit."></canvas>
+      <div class="dive-caption cell-caption">
+        <p><strong>One cell, and the four things that decide whether the drug works.</strong></p>
+        <p>The drug arrives from outside. It has to cross the bilayer, it can be thrown back out by the pump, and it has to reach a target inside. At four times the wild-type MIC this cell is still here because the pump wins the race.</p>
+        <p class="dive-hint">drag to orbit the cell</p>
+      </div>
     </div>
 
     <div class="dive-hud">
