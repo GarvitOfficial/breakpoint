@@ -227,6 +227,10 @@ export function createDive(opts = {}) {
       if (isPlate) el.style.transformOrigin = '50% 50%';
       let scale = REDUCE ? 1 : (i <= k + 1 ? Math.pow(2, Math.max(-0.9, Math.min(cap, d * 1.05))) : 1);
       if (isPlate && p >= 0.38 && p <= 0.62) scale = 1;
+      /* the colony rung went to 1.65, which put its canvas 219 px off the left edge and
+         sliced the spheres with the viewport. The zoom stops at 1.15, and the stage card
+         crops whatever is left inside itself instead of off the frame. */
+      scale = Math.min(scale, 1.15);
       el.style.transform = `scale(${scale.toFixed(4)})`;
       el.style.opacity = opacity.toFixed(3);
       /* text must not zoom: the copy fades out as soon as its level starts to grow, so a
@@ -279,7 +283,23 @@ export function createDive(opts = {}) {
 
   const runBtn = document.getElementById('packRun');
   if (runBtn) {
+    /* The hero's second button used to run whatever the pack happened to be, and the pack
+       opens eight of fifteen down, which lands on "The drug never got ahead of the growth"
+       with nothing dead and nothing resistant: the least interesting answer the model has,
+       as the first thing a visitor clicks. It now loads the course that tells the story and
+       runs it, and it says so on the button. */
+    let ranGaps = false;
     runBtn.addEventListener('click', () => {
+      if (!ranGaps) {
+        ranGaps = true;
+        if (opts.onGaps) opts.onGaps();
+        else if (opts.onRun) opts.onRun(regimen());
+        const span0 = Math.max(1, section.offsetHeight - window.innerHeight);
+        const plateAt0 = section.offsetTop + span0 * 0.5;
+        if (window.scrollY < plateAt0 - 40) window.scrollTo({ top: plateAt0, behavior: 'smooth' });
+        runBtn.textContent = 'Open the lab';
+        return;
+      }
       const r = regimen();
       if (opts.onRun) opts.onRun(r);
       /* walk the dive: land on the plate level first, and only offer the lab from there */
@@ -291,7 +311,7 @@ export function createDive(opts = {}) {
         return;
       }
       document.getElementById('lab').scrollIntoView({ behavior: 'smooth', block: 'start' });
-      runBtn.textContent = 'Run what is left';
+      runBtn.textContent = 'Run the gaps course';
     });
   }
 
