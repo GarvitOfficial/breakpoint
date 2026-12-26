@@ -349,7 +349,7 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 .svg-label.strong { fill: var(--ink); font-weight: 600; font-size: 12.5px; }
 .figure figcaption { font-size: 12.5px; color: var(--muted); margin-top: 12px; max-width: 70ch; }
 
-.model-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 22px; margin-bottom: clamp(32px, 4vw, 48px); }
+.model-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; max-width: 940px; margin-bottom: clamp(32px, 4vw, 48px); }
 .model-block { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow); }
 .model-block h3 { font-size: 18px; margin-bottom: 12px; }
 .model-block p { font-size: 13.5px; color: var(--ink-2); }
@@ -1063,3 +1063,95 @@ p a, li a, .src-note a, .section-sub a, .verdict-text a, dd a {
 @media (max-width: 900px) {
   .dive-stage .dive-caption { padding-right: 0; }
 }
+
+/* the tour's Back button was #0f1419 on the dark bar, 1.04:1: invisible */
+.tour-actions .btn, .tour-actions .btn-line, #tourBack, #tourEnd, #tourNext { color: #f2f5f8; border-color: rgba(242,245,248,.45); }
+.tour-actions .btn:hover, #tourBack:hover, #tourNext:hover { border-color: rgba(242,245,248,.8); }
+.tour-actions .btn[disabled] { color: rgba(242,245,248,.45); border-color: rgba(242,245,248,.2); }
+/* one scale indicator at a time: the rail already names its object, so the duplicate
+   caption-and-rule in the corner stands down */
+.dive-hud { display: none; }
+
+/* the handover between levels left a black frame with nothing but a scale caption in it:
+   one line of orientation holds the screen while the next level arrives */
+.dive-scroll-hint {
+  position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%);
+  z-index: 25; margin: 0; max-width: 46ch; text-align: center;
+  font: 400 12.5px/1.4 var(--sans); color: rgba(246,243,234,.72); pointer-events: none;
+}
+@media (max-width: 900px) { .dive-scroll-hint { display: none; } }
+
+/* typeset maths: MathML, native, no dependency. Variables italic, operators upright,
+   and the block scrolls rather than overflowing on a narrow screen */
+.eq { overflow-x: auto; padding: 14px 16px; }
+.eq-math { font-size: 17px; line-height: 2.1; color: var(--ink); }
+.eq-math mi { font-style: italic; }
+.eq-math mtext, .eq-math mn, .eq-math mo { font-style: normal; }
+.eq-math mfrac { margin: 0 .12em; }
+@media (max-width: 720px) { .eq-math { font-size: 15px; line-height: 2.2; } .eq { padding: 10px 12px; } }
+
+/* the first-screen control strip: quiet, four controls, thumb-sized on a phone */
+.hero-controls {
+  display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: end;
+  margin: 14px 0 0; max-width: 100%;
+}
+.hero-controls label {
+  display: grid; gap: 4px; font: 500 10.5px/1 var(--mono); letter-spacing: .1em;
+  text-transform: uppercase; color: rgba(246,243,234,.72);
+}
+.hero-controls select {
+  appearance: none; background: rgba(246,243,234,.06); color: #f6f3ea;
+  border: 1px solid rgba(246,243,234,.28); border-radius: 8px;
+  padding: 8px 10px; font: 500 13px/1.1 var(--sans); min-height: 38px; min-width: 84px;
+}
+.hero-controls select:focus-visible { outline: 2px solid #83b9ab; outline-offset: 2px; }
+@media (max-width: 900px) {
+  .hero-controls { gap: 8px; }
+  .hero-controls label { font-size: 10px; }
+  .hero-controls select { min-height: 44px; min-width: 0; padding: 8px 8px; font-size: 13px; }
+}
+
+/* ── one type scale ───────────────────────────────────────────────────────────────
+   11 / 12.5 / 14 / 16 / 22 / 38 / 62. Nothing below 11, no fractional sizes, and card
+   titles get a step of their own instead of matching body copy. */
+:root {
+  --t-label: 11px;
+  --t-small: 12.5px;
+  --t-body: 14px;
+  --t-lead: 16px;
+  --t-card: 22px;
+  --t-h2: 38px;
+  --t-h1: 62px;
+}
+body { font-size: var(--t-body); }
+p, li, dd, .lede, .section-sub, .verdict-text, .model-block p, .panel-head p,
+.preset-note, .rail-note, .metric-gloss, .src-note, .footer-note {
+  font-size: var(--t-body);
+}
+.lede, .section-sub { font-size: var(--t-lead); }
+h3, .model-block h3, .panel-head h3, .verdict-compact .verdict-head h3 { font-size: var(--t-card); }
+h2 { font-size: var(--t-h2); }
+h1, .stage-pack h1 { font-size: clamp(38px, 5vw, var(--t-h1)); }
+/* labels: one step, never 9 or 10 */
+.eyebrow, .rail-label, .metrics dt, .tour-count, .chip, .bench-tab, .pack-count,
+.pack-derived, .preset-name, .hero-hint-inline, .dive-scroll-hint, .landscape-legend,
+.legend, .val-row, .param-name, .param-value, .param-source, .panel-tools, .src-title {
+  font-size: var(--t-label);
+}
+.small, .muted, .metric-gloss, .src-note { font-size: var(--t-small); }
+/* kill the fractional sizes that fall out of nesting */
+.metric-gloss, .pack-derived, .pack-sub, .pack-stamp, .pack-day, .pack-name,
+.hero-plate-cap, .dive-caption p, .dive-caption strong, .tour-text, .val-why {
+  font-size: var(--t-small);
+}
+.dive-caption strong { font-size: var(--t-lead); }
+.tour-text { font-size: var(--t-body); }
+
+.eq-note { font-size: var(--t-small); color: var(--muted); margin: 0 0 10px; max-width: 62ch; line-height: 1.5; }
+
+/* a display MathML block has a min-content width of its own, which pushed the page wider
+   than the phone: the column and the block both have to be allowed to shrink, and the
+   equation scrolls inside its own box if it must */
+.model-block { min-width: 0; }
+.eq { max-width: 100%; overflow-x: auto; }
+.eq-math { max-width: 100%; }
