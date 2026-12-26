@@ -1294,3 +1294,96 @@ h1, .stage-pack h1 { font-size: clamp(38px, 5vw, var(--t-h1)); }
    the two clauses now, never inside one */
 .pack-readout { flex-wrap: wrap; row-gap: 2px; }
 .pack-readout .pack-count, .pack-readout .pack-derived { white-space: nowrap; }
+
+/* the reconciliation line under the tiles: the 8x marker and the whole population */
+.metrics-foot { margin: 10px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
+.metrics-foot[hidden] { display: none; }
+
+/* ── the cell stage fits the frame it is given ───────────────────────────────
+   11: at 1280x720 the caption's last two lines were cut by the panel's bottom edge.
+   21: the first label ran under the fixed masthead and read "uter membrane, porins".
+   The stage keeps clear of the header at the top and gives the caption a column that
+   fits, so both are fully visible at any laptop height. */
+@media (min-width: 901px) {
+  .stage-cell { padding-top: calc(var(--masthead-h, 69px) + 4px); }
+  .stage-cell canvas { max-height: min(66vh, calc(100vh - var(--masthead-h, 69px) - 200px)); }
+  .stage-cell .dive-caption { max-width: 24rem; }
+  .stage-cell .dive-caption p { font-size: 12.5px; line-height: 1.45; }
+}
+@media (min-width: 901px) and (max-height: 760px) {
+  .stage-cell canvas { max-height: calc(100vh - var(--masthead-h, 69px) - 190px); }
+  .stage-cell .dive-caption p { font-size: 12px; }
+}
+
+/* ── the receipt is the line a judge should remember ─────────────────────────
+   12 and 23: it sat at 0.55 opacity as the last paragraph of the caption. It moves
+   under the caption title at full strength and the description follows it. */
+.plate-receipt {
+  order: -1; margin: 0 0 10px; font-size: 15px; line-height: 1.45;
+  color: #f6f3ea; font-weight: 500; max-width: 32ch;
+}
+.stage-dish .dive-caption { display: flex; flex-direction: column; }
+.stage-dish .dive-caption > p:first-child { order: -2; }
+
+/* ── mobile tap targets, inside the mobile breakpoint only ───────────────────
+   25: the two hero buttons came out 32px tall after the phone refit, below the thumb
+   floor and on the first thing a phone judge taps. 26: the plate chips, the lab tabs
+   and the brand link were all 30 to 32. Desktop is untouched by every rule here. */
+@media (max-width: 900px) {
+  .stage-pack .hero-actions .btn { min-height: 44px; }
+  .bench-tab { min-height: 44px; }
+  .hud-actions .btn, .plate-chips button, .dish3d-hud .btn { min-height: 44px; }
+  header .brand { min-height: 44px; display: inline-flex; align-items: center; }
+  .eq-narrow .eq-math { font-size: 12px; }
+}
+
+/* the cell canvas is sized by its attributes, so the column rule needs the id to win */
+@media (min-width: 901px) {
+  #cellCanvas { max-height: calc(100vh - var(--masthead-h, 69px) - 230px) !important; width: auto !important; max-width: 74vw; }
+  .stage-cell .dive-caption { max-height: 210px; overflow: visible; }
+}
+
+/* the caption was clipped by its own max-height, not by the frame: the box stopped at
+   210px and the paragraph's last lines fell outside it. No cap on the caption; the canvas
+   gives up the height instead, so the words are never cut. */
+@media (min-width: 901px) {
+  .stage-cell .dive-caption { max-height: none !important; overflow: visible !important; }
+  #cellCanvas { max-height: calc(100vh - var(--masthead-h, 69px) - 380px) !important; }
+}
+
+/* ── item 40: the receipt is a verdict ───────────────────────────────────────
+   21px serif, regular, ink on paper, only the clause in bold, the two numbers in a
+   small tabular row under a hairline. Height is reserved so the plate cannot jump. */
+.plate-receipt {
+  display: block; min-height: 96px;
+  font-family: var(--serif); font-size: 21px; line-height: 1.3; font-weight: 400;
+  color: #f6f3ea; margin: 0 0 12px; max-width: 30ch; order: -1;
+}
+.plate-receipt strong { font-weight: 700; }
+.plate-receipt .receipt-nums {
+  display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; padding-top: 8px;
+  border-top: 1px solid rgba(246,243,234,.28);
+  font: 400 12px/1.3 ui-monospace, Menlo, monospace;
+  font-variant-numeric: tabular-nums; color: rgba(246,243,234,.78);
+}
+.plate-receipt .receipt-nums b { font-weight: 700; color: #f6f3ea; }
+.plate-receipt[hidden] { display: block; visibility: hidden; }
+.plate-model-note { font-size: 11.5px; color: rgba(246,243,234,.55); margin-top: 8px; }
+
+/* the verdict type has to win against the caption's paragraph rules */
+.stage-dish .dive-caption p.plate-receipt {
+  font-family: var(--serif) !important; font-size: 21px !important; line-height: 1.3 !important;
+  font-weight: 400 !important; color: #f6f3ea !important; max-width: 30ch;
+}
+
+/* the verdict must not widen the caption column: that resized the plate canvas and made
+   the plate jump 184px the moment Run wrote the line. The column keeps its width and the
+   verdict wraps inside it. */
+.stage-dish .dive-caption { min-width: 0; }
+.stage-dish .dive-caption p.plate-receipt { max-width: 100%; overflow-wrap: anywhere; }
+
+/* item 34: the plate filled 16 percent of the frame and floated in black. The canvas takes
+   the band's height and the camera fits the object to it. */
+@media (min-width: 901px) {
+  #diveDish { max-height: 86vh !important; }
+}
