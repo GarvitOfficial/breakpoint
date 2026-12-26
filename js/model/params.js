@@ -78,7 +78,7 @@ export const SOURCES = {
     journal: 'Science 305:1622-1625',
     year: 2004,
     url: 'https://www.science.org/doi/10.1126/science.1099390',
-    note: 'A small dormant fraction of a population survives bactericidal drug without being genetically resistant, then regrows. The 1% used here is a model assumption inside the range that paper reports, not a value measured from it.'
+    note: 'A small dormant fraction of a population survives bactericidal drug without being genetically resistant, then regrows. The 1% used here sits about four orders of magnitude above the wild-type switching rate that Balaban and colleagues measured, and close to the hipA7 hyper-persister strain; it is a model assumption, not a value taken from the paper.'
   },
   andersson2014: {
     id: 'andersson2014',
@@ -197,7 +197,7 @@ export const MECHANISMS = [
     costSource: 'melnyk2015',
     mutationRate: 1e-8,
     mutationSource: 'assumption',
-    mutationNote: 'Per cell division. This is a model assumption, not a value taken from a paper: Drake measured about 5.4e-10 per base pair per generation, which is 5.4e-7 for a 1 kb target, fifty times higher than the rate used here. The lower value is chosen so that resistance emerges over a course rather than within hours, and the results are most sensitive to it of any number in the model.'
+    mutationNote: 'Per cell division, for a specific resistance mutation, calibrated to reported mutant frequencies of about 1e-8. This is a model assumption, not a value taken from a paper: Drake measured about 5.4e-10 per base pair per generation, which is 5.4e-7 for a 1 kb target, fifty times higher than the rate used here. The lower value is chosen so that resistance emerges over a course rather than within hours, and the results are most sensitive to it of any number in the model.'
   },
   {
     key: 'm2',
