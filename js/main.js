@@ -797,12 +797,25 @@ function narrative(r) {
 }
 
 function dominantClass(r, idx) {
+  /* over the resistant cells, not the whole population. The sentence this feeds is about
+     the share that ended resistant, and the most abundant genotype in the population is
+     usually a susceptible single mutant (efflux at 4x), which is not what those cells are.
+     A genotype counts here when its MIC is eightfold or more, the model's own marker. */
   const g = r.series.genotypes;
   let best = 0;
   let bestMask = 0;
   for (const gen of GENOTYPES) {
+    if ((r.fold[gen.index] || 1) < 8) continue;
     const v = g[gen.index][idx] || 0;
     if (v > best) { best = v; bestMask = gen.mask; }
+  }
+  /* a run with no resistant cells in it cannot name a resistant genotype: fall back to the
+     population's own largest so the sentence still says something true */
+  if (!bestMask) {
+    for (const gen of GENOTYPES) {
+      const v = g[gen.index][idx] || 0;
+      if (v > best) { best = v; bestMask = gen.mask; }
+    }
   }
   const parts = [];
   if (bestMask & 1) parts.push('a target-site mutation');
