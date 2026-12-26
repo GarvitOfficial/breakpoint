@@ -14,8 +14,11 @@ export function createScene(canvas, opts = {}) {
     yaw: opts.yaw ?? -0.62,
     pitch: opts.pitch ?? 0.42,
     distance: opts.distance ?? 5.3,
-    fov: 1,
-    target: [0, 0.45, 0]
+    fov: opts.fov ?? 1,
+    /* vertical anchor as a fraction of the canvas height: lowering it pulls the whole
+       scene up, which is what makes room for the axis labels under a flat plate. */
+    vy: opts.vy ?? 0.54,
+    target: opts.target ?? [0, 0.45, 0]
   };
 
   let dragging = false;
@@ -47,11 +50,13 @@ export function createScene(canvas, opts = {}) {
     const x1 = cy * x + sy * z;
     const z1 = -sy * x + cy * z;
     const y1 = cp * y - sp * z1;
-    const z2 = sp * y + cp * z1;
+    /* +z must be nearer than -z, and a point above the plate must project higher:
+       with the camera target below the plate, the +cp sign put the eye underneath it. */
+    const z2 = sp * y - cp * z1;
     const zc = z2 + cam.distance;
     if (zc < 0.15) return null;
     const f = (cam.fov * Math.min(w * 1.0, h * 2.55)) / zc;
-    return { x: w / 2 + x1 * f, y: h * 0.54 - y1 * f, z: zc, f };
+    return { x: w / 2 + x1 * f, y: h * cam.vy - y1 * f, z: zc, f };
   }
 
   /**
@@ -65,7 +70,7 @@ export function createScene(canvas, opts = {}) {
     const sp = Math.sin(cam.pitch);
     const f = (cam.fov * Math.min(w * 1.0, h * 2.55));
     const a = (sx - w / 2) / f;
-    const b = (h * 0.54 - sy) / f;
+    const b = (h * cam.vy - sy) / f;
 
     const inv = (vx, vy, vz) => {
       const y1 = cp * vy + sp * vz;

@@ -40,6 +40,8 @@ export function createDish3D(canvas, opts = {}) {
     yaw: opts.yaw ?? FLAT_CAM.yaw,
     pitch: opts.pitch ?? FLAT_CAM.pitch,
     distance: opts.distance ?? FLAT_CAM.distance,
+    fov: opts.fov ?? 0.72,
+    vy: opts.vy ?? 0.44,
     autoSpin: opts.autoSpin ?? 0
   });
   let flat = opts.flat !== false;
@@ -161,7 +163,10 @@ export function createDish3D(canvas, opts = {}) {
         const conc = ZONES[sim.zoneOf[x]] * sim.drug.mic0;
         const drugT = Math.max(0, Math.min(0.55, conc / (sim.drug.mic0 * 24)));
         const base = mix(col, DRUG, drugT * 0.35);
-        const shade = 0.74 + 0.26 * hNorm;
+        /* wide enough that the flat view still carries the population: at 0.74-1.0 the
+           four bands read as one uniform colour and the data only existed behind the
+           height toggle. */
+        const shade = 0.45 + 0.55 * hNorm;
         const lit = mix([0, 0, 0], base, shade);
         const top = `rgb(${lit[0]},${lit[1]},${lit[2]})`;
         const side = `rgb(${Math.round(lit[0] * 0.7)},${Math.round(lit[1] * 0.7)},${Math.round(lit[2] * 0.7)})`;

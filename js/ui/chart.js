@@ -9,7 +9,7 @@ const GRID = '#eeece6';
 const FAINT = '#d9d4c9';
 
 export function fitCanvas(canvas) {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const rect = canvas.getBoundingClientRect();
   const cssW = rect.width || canvas.clientWidth || 600;
   const cssH = Number(canvas.getAttribute('height')) || 220;
@@ -185,7 +185,12 @@ export function drawPk(canvas, opts) {
     ctx.strokeStyle = GRID;
     ctx.beginPath(); ctx.moveTo(b.x, y); ctx.lineTo(b.x + b.w, y); ctx.stroke();
     ctx.fillStyle = MUTED;
-    ctx.fillText(v === 0 ? '0' : v >= 1 ? v.toFixed(0) : v.toFixed(2), b.x - 8, y);
+    /* 1.5 used to print as "2" and 0.5 as "0.50", which reads as a broken axis */
+    const lab = v === 0 ? '0'
+      : v >= 10 ? v.toFixed(0)
+      : v >= 1 ? (Number.isInteger(v) ? v.toFixed(0) : v.toFixed(1))
+      : String(Number(v.toPrecision(2)));
+    ctx.fillText(lab, b.x - 8, y);
   }
 
   // dose ticks
@@ -284,7 +289,38 @@ export function drawComposition(canvas, opts) {
     for (let i = 0; i < n; i++) stack[i] += layer.values[i];
   }
 
+  /* a 100%-one-class run used to be a bare rectangle: give the stack a top edge and
+     name the dominant class inside it. */
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const y = Y(stack[i]);
+    if (i === 0) ctx.moveTo(X(times[i]), y); else ctx.lineTo(X(times[i]), y);
+  }
+  ctx.strokeStyle = 'rgba(15,20,25,.30)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  if (layers.length) {
+    const at = n - 1;
+    let below = 0;
+    let best = null;
+    for (const layer of layers) {
+      const v = layer.values[at] || 0;
+      if (!best || v > best.v) best = { layer, v, below };
+      below += v;
+    }
+    if (best && best.v > 0.08) {
+      const yc = Y(best.below + best.v / 2);
+      const xc = X(times[Math.floor(at * 0.55)]);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = best.layer.ink || 'rgba(255,255,255,.92)';
+      ctx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillText(`${Math.round(best.v * 100)}%`, xc, yc);
+    }
+  }
+
   ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = MUTED;
+  ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
   const days = Math.round(xMax / 24);
   for (let d = 0; d <= days; d += days > 10 ? 2 : 1) ctx.fillText(`d${d}`, X(d * 24), b.y + b.h + 7);
   return { b, X };
@@ -369,6 +405,7 @@ export function drawMechanisms(canvas, opts) {
   }
 
   ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = MUTED;
+  ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
   const days = Math.round(xMax / 24);
   for (let d = 0; d <= days; d += days > 10 ? 2 : 1) ctx.fillText(`d${d}`, X(d * 24), b.y + b.h + 7);
 }

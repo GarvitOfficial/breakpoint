@@ -21,7 +21,7 @@ export function createDish2D(canvas, opts = {}) {
 
   function resize() {
     const rect = canvas.getBoundingClientRect();
-    dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
     w = rect.width || 600;
     h = rect.height || 600;
     canvas.width = Math.round(w * dpr);
