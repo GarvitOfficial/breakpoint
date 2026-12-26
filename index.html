@@ -55,7 +55,7 @@
     <a href="#model">Model</a>
     <a href="#sources">Sources</a>
   </nav>
-  <a class="btn btn-quiet" href="#lab">Open the lab</a>
+  <a class="btn btn-quiet" href="#lab">Go to the lab</a>
 </header>
 
 <main>
@@ -75,11 +75,22 @@
         </p>
         <div class="hero-actions">
           <button class="btn btn-solid" id="packRun">Run what is left</button>
-          <a class="btn btn-line" href="#lab">Open the lab</a>
+          <a class="btn btn-line" href="#lab">Go to the lab</a>
         </div>
+        <p class="hero-onboard">
+          This is a 14-day antibiotic course you can run yourself. Change the drug, the dose
+          or the schedule, then watch which population wins: the bacteria, or the resistant
+          mutants the drug selects for.
+        </p>
         <p class="hero-hint-inline" id="packHint">press a blister to take a dose</p>
       </div>
       <div class="pack-wrap">
+        <!-- the dimensional object in the first second: the plate this course makes,
+             lit, turning slowly, before the reader has scrolled anywhere -->
+        <div class="hero-plate">
+          <canvas id="heroPlate" height="260" aria-label="The gradient plate this course produces, in three dimensions"></canvas>
+          <p class="hero-plate-cap">The plate this course makes. Drag it.</p>
+        </div>
         <svg id="pack" viewBox="0 0 560 420" role="img" aria-label="A blister pack of fifteen antibiotic capsules"></svg>
         <div class="pack-readout">
           <span class="pack-count" id="packCount">15 of 15 left</span>
@@ -205,9 +216,9 @@
       length. Bacteria grow until they hit a step they cannot survive, a mutant appears at
       that boundary, and the front climbs one terrace at a time. It uses the same genotypes,
       MIC multipliers, fitness costs and mutation rate as the model above, solved on a
-      42 × 20 grid with local growth, conjugation and spread. Click anywhere on the plate to
-      drop a fully resistant colony there and watch what it does on the first step and on
-      the last.
+      42 × 20 grid with local growth, conjugation and spread. Click any site on the plate to
+      read what is living there; the readout will drop a fully resistant colony at that site
+      if you want to see what it does on the first step and on the last.
     </p>
   </div>
   <div class="dish3d-wrap">
@@ -220,11 +231,18 @@
         <button class="btn btn-line btn-sm" id="dishSeedCentre">Seed at 256×</button>
         <button class="btn btn-line btn-sm" id="dishHeight">Flat view</button>
         <button class="btn btn-quiet btn-sm" id="dishReplay">Replay</button>
+        <button class="btn btn-line btn-sm" id="dishSide">Side</button>
         <button class="btn btn-quiet btn-sm" id="dishReset">Reset view</button>
       </div>
     </div>
     <canvas id="dishCanvas" height="560"></canvas>
     <div class="dish3d-loading" id="dishLoading" hidden><span>growing the colony…</span></div>
+    <div class="cell-card" id="cellCard" hidden>
+      <button class="cell-card-x" id="cellCardClose" aria-label="close the cell readout">×</button>
+      <p class="cell-card-title" id="cellCardTitle">—</p>
+      <dl class="cell-card-body" id="cellCardBody"></dl>
+      <button class="btn btn-line btn-sm" id="cellCardSeed">Drop a resistant colony here</button>
+    </div>
     <div class="dish3d-foot">
       <div class="legend">
         <span><i class="sq" style="background:#2f7e72"></i>susceptible</span>
@@ -243,11 +261,29 @@
   <div class="section-head">
     <p class="eyebrow">The lab</p>
     <h2>Set a course. Watch what the population does.</h2>
+    <p class="section-claim">
+      What this shows: the same drug cures or fails depending on dose, interval and how long
+      you keep taking it. The failures are what breed resistance.
+    </p>
     <p class="section-sub">
       Every panel is the same run seen from a different angle: how many bacteria survive,
       how much drug is on board, which genotypes are winning, and how far the population's
       MIC has drifted. The course is solved with a 0.01 h step for the whole 14 days.
     </p>
+  </div>
+
+  <div class="verdict" id="verdict">
+    <div class="verdict-head">
+      <div>
+        <p class="eyebrow">Outcome at day 14</p>
+        <h3 id="verdictTitle">—</h3>
+        <p class="verdict-text" id="verdictText"></p>
+      </div>
+      <div class="verdict-actions">
+        <button class="btn btn-line btn-sm" id="replayBtn">Replay</button>
+      </div>
+    </div>
+    <dl class="metrics" id="metrics"></dl>
   </div>
 
   <div class="lab-grid">
@@ -388,20 +424,6 @@
     </div>
   </div>
 
-  <div class="verdict" id="verdict">
-    <div class="verdict-head">
-      <div>
-        <p class="eyebrow">Outcome at day 14</p>
-        <h3 id="verdictTitle">—</h3>
-        <p class="verdict-text" id="verdictText"></p>
-      </div>
-      <div class="verdict-actions">
-        <button class="btn btn-line btn-sm" id="replayBtn">Replay</button>
-      </div>
-    </div>
-    <dl class="metrics" id="metrics"></dl>
-  </div>
-
   <div class="landscape" id="landscape">
     <div class="section-head section-head-tight">
       <p class="eyebrow">Treatment landscape</p>
@@ -442,7 +464,9 @@
   </div>
   <div class="wave-wrap">
     <div class="wave-tools">
-      <span class="chip chip-quiet">drag to orbit · scroll to zoom</span>
+      <span class="chip chip-quiet">drag to orbit · shift-drag to pan · scroll to zoom</span>
+      <button class="btn btn-quiet btn-sm" id="waveSide">Side</button>
+      <button class="btn btn-quiet btn-sm" id="waveTop">Top</button>
       <button class="btn btn-quiet btn-sm" id="waveReset">Reset view</button>
     </div>
     <canvas id="waveCanvas" height="480"></canvas>

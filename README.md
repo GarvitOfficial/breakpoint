@@ -161,7 +161,7 @@ js/ui/plate3d.js      the plate geometry shared by the 3D plate views
 js/ui/colony3d.js     a colony as a surface you can turn
 js/ui/scene3d.js      a small perspective renderer with orbit controls
 js/ui/wave.js         the 3D resistance surface
-js/dive.js            the scroll dive, pack to plate to bacterium
+js/dive.js            the scroll dive: pack, dish, colony, cell
 tests/                headless checks, run with node --test
 docs/                 parameters and sources
 assets/               logo, poster, screenshots, demo video
