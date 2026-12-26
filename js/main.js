@@ -530,10 +530,31 @@ function onDishFrame(info) {
     total += d;
     res += d * f.resistant[c];
   }
+  /* the front is the highest band the population ADVANCED into. The plate is seeded at
+     1.19e4 cells a site, so every seeded column passed the flat 1e4 test from t=0 and the
+     front could never read below the seeded band: gentamicin reported "climbed to 1x MIC"
+     when nothing had left the step it started on. Each column's frame-0 density is the
+     baseline, and a column counts once it is ten times that. */
+  const base = spatial.frames[0];
+  let seedBand = 0;
+  for (let x = 0; x < spatial.COLS; x++) {
+    let baseDensity = 0;
+    for (let y = 0; y < spatial.ROWS; y++) baseDensity += base.density[y * spatial.COLS + x];
+    if (baseDensity > 1e4) seedBand = Math.max(seedBand, spatial.zoneOf[x]);
+  }
+  let advanced = false;
+  front = seedBand;
   for (let x = 0; x < spatial.COLS; x++) {
     let colDensity = 0;
-    for (let y = 0; y < spatial.ROWS; y++) colDensity += f.density[y * spatial.COLS + x];
-    if (colDensity > 1e4) front = Math.max(front, spatial.zoneOf[x]);
+    let baseDensity = 0;
+    for (let y = 0; y < spatial.ROWS; y++) {
+      colDensity += f.density[y * spatial.COLS + x];
+      baseDensity += base.density[y * spatial.COLS + x];
+    }
+    if (colDensity > Math.max(1e4, baseDensity * 10) && spatial.zoneOf[x] > seedBand) {
+      advanced = true;
+      front = Math.max(front, spatial.zoneOf[x]);
+    }
   }
   const day = $('dishDay');
   const resEl = $('dishRes');
@@ -544,7 +565,7 @@ function onDishFrame(info) {
   const started = info.day > 0.05;
   if (day) day.textContent = started ? info.day.toFixed(1) : 'not run yet';
   if (resEl) resEl.textContent = started ? `${Math.round(total > 0 ? (res / total) * 100 : 0)}%` : '';
-  if (micEl) micEl.textContent = started ? `${spatial.ZONES[front]}× MIC` : '';
+  if (micEl) micEl.textContent = started ? (advanced ? `${spatial.ZONES[front]}× MIC` : 'no advance') : '';
 }
 
 /* what is living in one site of the plate: the numbers the colour and the height stand for */
