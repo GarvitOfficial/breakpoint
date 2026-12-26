@@ -127,10 +127,17 @@ export function createScene(canvas, opts = {}) {
     const pp = project(p);
     if (!pp) return;
     ctx.save();
-    ctx.fillStyle = color;
     ctx.font = font;
     ctx.textAlign = align;
     ctx.textBaseline = 'middle';
+    /* a label has to stay legible where it lands: over the black background and over the
+       pale membranes behind it. A dark halo under the glyphs does that without a plate. */
+    ctx.lineJoin = 'round';
+    ctx.miterLimit = 2;
+    ctx.lineWidth = 3.2;
+    ctx.strokeStyle = 'rgba(10,15,20,.88)';
+    ctx.strokeText(text, pp.x, pp.y);
+    ctx.fillStyle = color;
     ctx.fillText(text, pp.x, pp.y);
     ctx.restore();
   }
