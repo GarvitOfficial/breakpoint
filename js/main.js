@@ -755,7 +755,7 @@ function dominantClass(r, idx) {
 const TOUR = [
   {
     at: '#top',
-    preset: 'standard',
+    preset: null,
     text: 'Fifteen doses over five days, and eight of them already gone: this pack is a course that was not finished. Press a blister and the course changes; every panel on the page follows.'
   },
   {
