@@ -53,9 +53,16 @@
 
 html { scroll-behavior: smooth; }
 
+/* Reduced motion is about not imposing motion, not about refusing to render a page
+   whose argument is what happens over time. The blanket rule that killed every
+   transition also froze the canvases, so what moves on its own is switched off and what
+   the reader drives is left alone: the hero does not autospin (it is set in scene3d),
+   the page does not smooth-scroll, and the dive still advances because the reader is
+   the one scrolling it. */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  * { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+  .hero-plate, #heroPlate { animation: none !important; }
+  .blister { transition: none; }
 }
 
 body {
@@ -570,8 +577,8 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 }
 .hero-hint { margin-left: auto; color: var(--faint); font-size: 11px; }
 @media (max-width: 700px) {
-  /* the card is the plate's own band plus the HUD: at 380 the HUD took 43% of it */
-  #dishCanvas { height: 320px; }
+  /* the card holds a two-row HUD and the plate's own band under it */
+  #dishCanvas { height: 380px; }
   .hud-note { display: none; }
   .dish3d-hud { gap: 16px; padding: 10px 12px; }
   .hud-value { font-size: 15px; }
@@ -749,9 +756,11 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
      every target at 44 px and gives the plate the band back. */
   .dish3d-hud { flex-wrap: wrap; gap: 8px 14px; padding: 10px 12px; }
   .hud-block { flex: 0 0 auto; }
-  .hud-actions { flex-wrap: nowrap; width: 100%; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
-  .hud-actions::-webkit-scrollbar { display: none; }
-  .hud-actions .btn { flex: 0 0 auto; justify-content: center; }
+  /* the row wrapped into two rows of 44 px buttons and made the HUD 167 px tall; a
+     sideways scroller kept it to one row but clipped the last button, which is worse. It
+     wraps again, and the card is tall enough to hold both rows and the plate. */
+  .hud-actions { flex-wrap: wrap; width: 100%; gap: 6px; }
+  .hud-actions .btn { flex: 1 1 auto; justify-content: center; min-width: 0; }
 
   /* one column, and a canvas small enough that the caption is not clipped away */
   .stage-dish, .stage-colony { grid-template-columns: 1fr; gap: 10px; align-content: center; padding-top: 64px; }
@@ -1487,3 +1496,14 @@ h1, .stage-pack h1 { font-size: clamp(38px, 5vw, var(--t-h1)); }
 @media (max-width: 900px) {
   .dive-stage .dive-caption p { font-size: 13px; line-height: 1.48; }
 }
+
+/* ── the five automated-audit nodes ─────────────────────────────────────────
+   axe flagged the masthead strapline, the dive captions and hints, the plate model
+   note and the rail's unit labels. Each one is a colour value, not a layout, so each
+   gets a colour that clears 4.5:1 against what it actually sits on. */
+.brand-text em { color: #4a525d; }
+.dive .dive-caption p, .dive-stage .dive-caption p { color: #e8e4da; }
+.dive .dive-hint, .dive-stage .dive-hint { color: rgba(232, 228, 218, .88); }
+.plate-model-note { color: rgba(246, 243, 234, .78); }
+.dive-rail .rail-unit { opacity: .8; }
+.dive-rail .rail-unit, .dive-rail .rail-name { color: rgba(246, 243, 234, .82); }
