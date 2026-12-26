@@ -37,7 +37,24 @@ function mix(a, b, t) {
   ];
 }
 
-const rgb = (c) => `rgb(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])})`;
+/* The plate asks for a colour string per cell per frame, and each one was built with
+   template concatenation and three Math.round calls: on the lab plate that is a few
+   thousand throwaway strings a frame, which is most of what the collector was sweeping.
+   The rounded channels are the cache key, so the string produced is byte-for-byte the one
+   this function produced before; a repeated colour costs a map lookup, not an allocation. */
+const RGB_CACHE = new Map();
+const rgb = (c) => {
+  const r = Math.round(c[0]);
+  const g = Math.round(c[1]);
+  const b = Math.round(c[2]);
+  const k = (r << 16) | (g << 8) | b;
+  let v = RGB_CACHE.get(k);
+  if (v === undefined) {
+    v = `rgb(${r},${g},${b})`;
+    if (RGB_CACHE.size < 65536) RGB_CACHE.set(k, v);
+  }
+  return v;
+};
 
 function classOfMask(mask) {
   return ((mask & 1) ? 1 : 0) + ((mask & 2) ? 1 : 0) + ((mask & 4) ? 1 : 0);
