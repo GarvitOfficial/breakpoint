@@ -624,10 +624,20 @@ function renderVerdict() {
     if (bo) { bo.textContent = 'not run yet'; bo.className = 'bench-outcome'; }
     const sr0 = $('srStatus');
     if (sr0) sr0.textContent = '';
+    const rc0 = $('plateReceipt');
+    if (rc0) rc0.hidden = true;
     return;
   }
   if (metricsEl) metricsEl.hidden = false;
   const n = narrative(result);
+  /* the receipt for the click: a judge who presses Run lands on the plate, and until now
+     that frame carried no number at all even though the run had happened. One quiet line,
+     read from the same result the tiles use, and the full panel stays in the lab. */
+  const rc = $('plateReceipt');
+  if (rc) {
+    rc.textContent = `${n.title} Resistance at day 14 ${(m.finalResistantFraction * 100).toFixed(1)}%. %T>MIC ${Math.round(m.fractionAboveMic * 100)}%.`;
+    rc.hidden = false;
+  }
   $('verdictTitle').textContent = n.title;
   $('verdictText').textContent = n.text;
   const sr = $('srStatus');
