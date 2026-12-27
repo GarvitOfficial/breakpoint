@@ -89,16 +89,8 @@ read off that one result, which is why the numbers on screen can never disagree 
 other.
 
 ```mermaid
-flowchart TB
-  regimen["A regimen: drug, dose, interval, duration, adherence, one drug or two"]
-  regimen --> conc["pk.js: free plasma concentration, every dose superposed"]
-  conc --> kill["engine.js: Hill kill against each genotype's own MIC"]
-  kill --> pop["Population: eight genotypes, growing and dormant, stepped at 0.01 h"]
-  pop --> metrics["Metrics: exposure, MIC drift, resistant fraction, outcome"]
-  metrics --> panels["The lab panels: population, drug on board, resistance, MIC, dish"]
-  metrics --> surface["The resistance wave, as a surface"]
-  regimen --> sweep["engine.js: the same course re-solved at every dose and interval"]
-  sweep --> landscape["The treatment landscape"]
+flowchart LR
+  regimen["A regimen<br/>drug, dose,<br/>interval, adherence"] --> pk["pk.js<br/>plasma<br/>concentration"] --> engine["engine.js<br/>eight genotypes,<br/>over 14 days"] --> out["Readouts<br/>exposure, MIC drift,<br/>resistance"]
 ```
 
 ## Architecture
@@ -110,34 +102,16 @@ that holds state.
 
 ```mermaid
 flowchart TB
-  subgraph page["Page"]
-    html["index.html"]
-    main["main.js"]
-    dive["dive.js"]
-  end
-  subgraph model["Model: pure functions, no DOM"]
-    params["params.js"]
-    pk["pk.js"]
-    engine["engine.js"]
-    spatial["spatial.js"]
-  end
-  subgraph views["Views: canvas factories"]
-    chart["chart.js"]
-    dishes["dish.js, dish2d.js"]
-    plates["dish3d.js, dish3dStair.js"]
-    colony["colony3d.js"]
-    wave["wave.js"]
-    cell["cell3d.js"]
-  end
-  subgraph renderer["Shared renderer"]
-    scene["scene3d.js"]
-    plate3d["plate3d.js"]
-  end
-  page --> model
+  page["Page<br/>index.html, main.js, dive.js"]
+  views["Views: canvas factories<br/>chart.js, dish.js, dish2d.js,<br/>dish3d.js, dish3dStair.js,<br/>colony3d.js, wave.js, cell3d.js"]
+  model["Model: pure functions, no DOM<br/>params.js, pk.js,<br/>engine.js, spatial.js"]
+  renderer["Shared renderer<br/>scene3d.js, plate3d.js"]
   page --> views
   views --> model
   views --> renderer
 ```
+
+Arrows point from importer to imported.
 
 ## The model
 
