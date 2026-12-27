@@ -90,7 +90,7 @@ other.
 
 ```mermaid
 flowchart LR
-  regimen["A regimen<br/>drug, dose,<br/>interval, adherence"] --> pk["pk.js<br/>plasma<br/>concentration"] --> engine["engine.js<br/>eight genotypes,<br/>over 14 days"] --> out["Readouts<br/>exposure, MIC drift,<br/>resistance"]
+  regimen["A regimen<br/>drug, dose,<br/>interval"] --> pk["pk.js<br/>plasma<br/>concentration"] --> engine["engine.js<br/>8 genotypes<br/>over 14 days"] --> out["Readouts<br/>MIC drift,<br/>resistance"]
 ```
 
 ## Architecture
@@ -101,11 +101,11 @@ function; they import the model, never the other way round. `js/main.js` is the 
 that holds state.
 
 ```mermaid
-flowchart TB
-  page["Page<br/>index.html, main.js, dive.js"]
-  views["Views: canvas factories<br/>chart.js, dish.js, dish2d.js,<br/>dish3d.js, dish3dStair.js,<br/>colony3d.js, wave.js, cell3d.js"]
-  model["Model: pure functions, no DOM<br/>params.js, pk.js,<br/>engine.js, spatial.js"]
-  renderer["Shared renderer<br/>scene3d.js, plate3d.js"]
+flowchart LR
+  page["Page<br/>index.html,<br/>main.js, dive.js"]
+  views["Views<br/>chart, dish,<br/>plate, colony,<br/>wave, cell"]
+  model["Model<br/>params, pk,<br/>engine, spatial"]
+  renderer["Renderer<br/>scene3d,<br/>plate3d"]
   page --> views
   views --> model
   views --> renderer
