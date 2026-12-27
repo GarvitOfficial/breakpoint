@@ -89,8 +89,8 @@ read off that one result, which is why the numbers on screen can never disagree 
 other.
 
 ```mermaid
-flowchart TB
-  regimen["A regimen<br/>drug, dose, interval,<br/>duration, adherence"] --> pk["pk.js<br/>free plasma concentration,<br/>every dose superposed"] --> engine["engine.js<br/>eight genotypes, growing<br/>and dormant, 0.01 h steps"] --> out["Readouts<br/>exposure, MIC drift,<br/>resistant fraction"]
+flowchart LR
+  regimen["A regimen<br/>drug, dose,<br/>interval, adherence"] --> model["The model<br/>pk.js, then<br/>engine.js"] --> out["Readouts<br/>exposure, MIC drift,<br/>resistant fraction"]
 ```
 
 ## Architecture
